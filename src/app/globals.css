@@ -32,7 +32,7 @@ body {
   outline-offset: 2px;
 }
 
-/* Subtle compositor-only fade-in for tab panels & detection results */
+/* Subtle compositor-only fade-in for tab panels */
 @keyframes bentoFadeIn {
   from {
     opacity: 0;
@@ -48,19 +48,166 @@ body {
   animation: bentoFadeIn 200ms var(--ease-smooth) both;
 }
 
-/* Subtle micro-interaction for buttons & pill tabs */
+/* Result & damage summary reveal: fade-in + slight scale (GPU-only transform/opacity) */
+@keyframes bentoResultReveal {
+  from {
+    opacity: 0;
+    transform: scale(0.985) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.bento-result-reveal {
+  animation: bentoResultReveal 210ms var(--ease-smooth) both;
+}
+
+/* Subtle micro-interaction for buttons */
 .bento-btn {
   transition-property: transform, background-color, color, opacity;
   transition-duration: 180ms;
   transition-timing-function: var(--ease-smooth);
 }
 
-.bento-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .bento-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
 }
 
 .bento-btn:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.96);
+}
+
+/* Rising Blob Hover for the 3 Primary Tab Buttons (GPU translate3d, zero SVG goo filter) */
+.blob-tab-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    color 220ms var(--ease-smooth),
+    background-color 220ms var(--ease-smooth),
+    transform 160ms var(--ease-smooth);
+}
+
+.blob-tab-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.blob-tab-blobs {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+.blob-tab-dot {
+  position: absolute;
+  bottom: -15%;
+  width: 34%;
+  height: 155%;
+  border-radius: 9999px;
+  transform: translate3d(0, 128%, 0) scale(1.25);
+  transition: transform 380ms var(--ease-smooth);
+  will-change: transform;
+}
+
+/* Inactive tab blobs: Deep Forest Olive */
+.blob-tab-btn[aria-selected="false"] .blob-tab-dot {
+  background-color: #5B6E28;
+}
+
+/* Active tab blobs: Safety Orange */
+.blob-tab-btn[aria-selected="true"] .blob-tab-dot {
+  background-color: #FF5A1C;
+}
+
+.blob-tab-dot:nth-child(1) {
+  left: -4%;
+  transition-delay: 0ms;
+}
+
+.blob-tab-dot:nth-child(2) {
+  left: 23%;
+  transition-delay: 65ms;
+}
+
+.blob-tab-dot:nth-child(3) {
+  left: 50%;
+  transition-delay: 130ms;
+}
+
+.blob-tab-dot:nth-child(4) {
+  left: 76%;
+  transition-delay: 195ms;
+}
+
+@media (hover: hover) {
+  .blob-tab-btn:hover .blob-tab-dot {
+    transform: translate3d(0, 8%, 0) scale(1.45);
+  }
+
+  .blob-tab-btn[aria-selected="false"]:hover {
+    color: #FFFFFF;
+  }
+
+  .blob-tab-btn[aria-selected="true"]:hover {
+    color: #1F2612;
+  }
+}
+
+/* Moving Scanline Overlay while AI scans road photo */
+@keyframes bentoScanSweep {
+  0% {
+    transform: translate3d(0, -10%, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 105%, 0);
+    opacity: 0;
+  }
+}
+
+.bento-scanline-track {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.bento-scanline-bar {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 100%;
+  will-change: transform, opacity;
+  animation: bentoScanSweep 1.75s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.bento-scanline-beam {
+  height: 2.5px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    #FF5A1C 20%,
+    #FFFFFF 50%,
+    #FF5A1C 80%,
+    transparent 100%
+  );
+  box-shadow:
+    0 0 14px rgba(255, 90, 28, 0.85),
+    0 8px 24px rgba(91, 110, 40, 0.45);
 }
 
 /* Forced-colors fallback for selected tab */
@@ -71,56 +218,109 @@ body {
   }
 }
 
-/* Custom Safety Orange range slider */
+/* Accessible 44px touch-target Safety Orange range slider with sleek 6px visual track */
 input[type="range"].bento-slider {
   -webkit-appearance: none;
   appearance: none;
+  height: 44px;
+  background: transparent;
+  accent-color: #FF5A1C;
+  cursor: pointer;
+}
+
+input[type="range"].bento-slider::-webkit-slider-runnable-track {
   height: 6px;
   border-radius: 9999px;
   background: #D4DDD5;
-  accent-color: #FF5A1C;
-  cursor: pointer;
 }
 
 input[type="range"].bento-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
   border-radius: 9999px;
   background: #FF5A1C;
   cursor: pointer;
   border: 3px solid #FFFFFF;
-  box-shadow: 0 2px 6px rgba(31, 38, 18, 0.18);
+  box-shadow: 0 2px 6px rgba(31, 38, 18, 0.22);
   transition: transform 160ms var(--ease-smooth);
 }
 
-input[type="range"].bento-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.1);
+@media (hover: hover) {
+  input[type="range"].bento-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.12);
+  }
+}
+
+input[type="range"].bento-slider::-moz-range-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: #D4DDD5;
 }
 
 input[type="range"].bento-slider::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   border-radius: 9999px;
   background: #FF5A1C;
   cursor: pointer;
   border: 3px solid #FFFFFF;
-  box-shadow: 0 2px 6px rgba(31, 38, 18, 0.18);
+  box-shadow: 0 2px 6px rgba(31, 38, 18, 0.22);
   transition: transform 160ms var(--ease-smooth);
 }
 
+/* Calm water-drop ripple with rest pause & compact radius (never overlaps text) */
+@keyframes bentoRippleWave {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  52% {
+    transform: scale(1.62);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.62);
+    opacity: 0;
+  }
+}
+
+.bento-ripple-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: bentoRippleWave 4.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.bento-ripple-delay-1 {
+  animation-delay: 0.75s;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .bento-fade-in {
+  .bento-fade-in,
+  .bento-result-reveal,
+  .bento-ripple-ring,
+  .bento-scanline-bar {
     animation: none;
   }
 
   .bento-btn,
   .bento-btn:hover,
   .bento-btn:active,
+  .blob-tab-btn,
+  .blob-tab-btn:active,
+  .blob-tab-dot,
   input[type="range"].bento-slider::-webkit-slider-thumb,
   input[type="range"].bento-slider::-moz-range-thumb {
     transition: none;
     transform: none;
+  }
+
+  .blob-tab-blobs {
+    display: none;
   }
 }
