@@ -6,8 +6,9 @@ import {
   AlertTriangle,
   BarChart3,
   Camera,
-  Download,
   HelpCircle,
+  Image as ImageIcon,
+  Loader2,
   RotateCcw,
   ScanLine,
   ShieldCheck,
@@ -22,7 +23,10 @@ import { DetectionCanvas } from "@/components/DetectionCanvas";
 import { ScanningPreview } from "@/components/ScanningPreview";
 import { MetricsPanel } from "@/components/MetricsPanel";
 import { GuidedTour } from "@/components/GuidedTour";
-import type { ValidatedImage } from "@/lib/fileValidator";
+import {
+  validateImageFile,
+  type ValidatedImage,
+} from "@/lib/fileValidator";
 import {
   DEFAULT_INFERENCE_OPTIONS,
   MODEL_PATH,
@@ -382,18 +386,32 @@ export default function Home() {
   const [modelProgress, setModelProgress] = useState<ModelProgress | null>(null);
   const [currentImage, setCurrentImage] = useState<ValidatedImage | null>(null);
   const [isRunning, setIsRunning] = useState(false);
+  const [isLoadingSample, setIsLoadingSample] = useState(false);
   const [rawOutput, setRawOutput] = useState<RawInferenceOutput | null>(null);
   const [liveCameraResult, setLiveCameraResult] =
     useState<InferenceResult | null>(null);
   const [inferenceError, setInferenceError] = useState<string | null>(null);
 
-  const downloadTriggerRef = useRef<(() => void) | null>(null);
   const panelRef = useRef<HTMLElement | null>(null);
   const mobileSheetTriggerRef = useRef<HTMLButtonElement | null>(null);
   const mobileSheetCloseRef = useRef<HTMLButtonElement | null>(null);
   const tourTriggerRef = useRef<HTMLButtonElement | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const runIdRef = useRef(0);
+
+  const openMobileSheet = useCallback(() => {
+    setIsMobileSettingsOpen(true);
+    // Keep the photo/camera stage framed in the upper half above the ~48% bottom sheet
+    if (typeof window !== "undefined" && panelRef.current) {
+      const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      ).matches;
+      panelRef.current.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "start",
+      });
+    }
+  }, []);
 
   const roiTopRatio = roiTopPercent / 100;
 
@@ -522,6 +540,58 @@ export default function Home() {
           setModelProgress(null);
         }
       });
+  };
+
+  const handleTrySamplePhoto = async () => {
+    if (isLoadingSample || isRunning || modelReady !== true) return;
+    setIsLoadingSample(true);
+    setInferenceError(null);
+
+    try {
+      const response = await fetch("/samples/sample-road.jpg?v=3");
+      if (!response.ok) {
+        throw new Error(`Failed to load sample photo (HTTP ${response.status}).`);
+      }
+      const blob = await response.blob();
+      const file = new File([blob], "sample-road.jpg", {
+        type: blob.type || "image/jpeg",
+      });
+      const validation = await validateImageFile(file);
+      if (!validation.ok) {
+        throw new Error(validation.error);
+      }
+
+      handleImageReady(validation.data);
+
+      // Smoothly scroll to the Detection Result workspace on mobile or when below the fold
+      requestAnimationFrame(() => {
+        const el = panelRef.current;
+        if (!el || typeof window === "undefined") return;
+        const rect = el.getBoundingClientRect();
+        if (
+          window.innerWidth < 1024 ||
+          rect.top > window.innerHeight * 0.45 ||
+          rect.top < 0
+        ) {
+          const reduceMotion = window.matchMedia(
+            "(prefers-reduced-motion: reduce)"
+          ).matches;
+          el.scrollIntoView({
+            behavior: reduceMotion ? "auto" : "smooth",
+            block: "start",
+          });
+        }
+      });
+    } catch (err) {
+      setInferenceError(
+        err instanceof Error
+          ? err.message
+          : "Unable to load the sample road photo."
+      );
+      setActiveTab("upload");
+    } finally {
+      setIsLoadingSample(false);
+    }
   };
 
   const handleReset = () => {
@@ -760,40 +830,13 @@ export default function Home() {
                 );
               })}
             </div>
-
-            {/* Mobile (< 768px) Compact Detection Settings Trigger Bar */}
-            <div className="md:hidden">
-              <button
-                ref={mobileSheetTriggerRef}
-                type="button"
-                aria-expanded={isMobileSettingsOpen}
-                aria-controls="mobile-settings-sheet"
-                onClick={() => setIsMobileSettingsOpen(true)}
-                className="bento-btn flex min-h-[44px] w-full items-center justify-between gap-2 rounded-full bg-[#E7ECE8] px-4 py-2 text-xs font-semibold text-[#1F2612]"
-              >
-                <span className="inline-flex items-center gap-2 truncate">
-                  <SlidersHorizontal
-                    className="h-3.5 w-3.5 shrink-0 text-[#5B6E28]"
-                    aria-hidden="true"
-                  />
-                  <span>Detection Settings</span>
-                  <span className="font-mono text-[11px] text-[#5F6854]">
-                    Conf {confThreshold.toFixed(2)} • ROI{" "}
-                    {roadRoiFilter ? `${roiTopPercent}%` : "OFF"}
-                  </span>
-                </span>
-                <span className="shrink-0 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-[#1F2612]">
-                  Tune
-                </span>
-              </button>
-            </div>
           </div>
 
           {/* Asymmetric 2-Column Bento Grid (~70% / ~30%) */}
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,7fr)_minmax(0,3fr)] items-start">
-            {/* LEFT COLUMN (~70%) */}
-            <main className="space-y-5 min-w-0">
-              {/* Top Row: 3 Bento KPI Cards */}
+            {/* LEFT COLUMN (~70%): 3 Bento KPI Cards + Main Workspace */}
+            <main className="flex flex-col gap-5 min-w-0">
+              {/* 3 Bento KPI Cards */}
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 {/* 1. Neutral Card: Detected Damages */}
                 <div className="flex flex-col justify-between rounded-3xl bg-[#E7ECE8] p-5">
@@ -879,33 +922,43 @@ export default function Home() {
                   </div>
 
                   <div className="mt-4">
-                    {currentImage && result ? (
-                      <button
-                        type="button"
-                        onClick={() => downloadTriggerRef.current?.()}
-                        className="bento-btn inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-[#FF5A1C] px-4 py-2.5 text-xs font-bold text-[#1F2612] hover:opacity-95"
-                      >
-                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                        Download PNG
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => selectTab("camera")}
-                        className="bento-btn inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-xs font-semibold text-[#1F2612] hover:bg-[#F3F6F4]"
-                      >
-                        <Camera
-                          className="h-3.5 w-3.5 text-[#5B6E28]"
-                          aria-hidden="true"
-                        />
-                        Open Camera
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      disabled={isLoadingSample || isRunning || modelReady !== true}
+                      onClick={handleTrySamplePhoto}
+                      className="bento-btn inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-xs font-semibold text-[#1F2612] hover:bg-[#F3F6F4] disabled:cursor-not-allowed disabled:opacity-65"
+                    >
+                      {isLoadingSample || isRunning ? (
+                        <>
+                          <Loader2
+                            className="h-3.5 w-3.5 animate-spin text-[#5B6E28]"
+                            aria-hidden="true"
+                          />
+                          {isLoadingSample ? "Loading Sample…" : "Scanning…"}
+                        </>
+                      ) : modelReady === null ? (
+                        <>
+                          <Loader2
+                            className="h-3.5 w-3.5 animate-spin text-[#5B6E28]"
+                            aria-hidden="true"
+                          />
+                          Preparing AI…
+                        </>
+                      ) : (
+                        <>
+                          <ImageIcon
+                            className="h-3.5 w-3.5 text-[#5B6E28]"
+                            aria-hidden="true"
+                          />
+                          Try Sample Photo
+                        </>
+                      )}
+                    </button>
                   </div>
                 </div>
               </div>
 
-              {/* Main Bottom Tab Panel */}
+              {/* Main Tab Panel */}
               <section
                 ref={panelRef}
                 id={`panel-${activeTab}`}
@@ -918,6 +971,47 @@ export default function Home() {
                   <MetricsPanel result={activeInference} />
                 ) : (
                   <div id="tour-workspace-stage" className="space-y-4">
+                    {/* Mobile (< 768px) Detection Settings Bar kept together with workspace (hidden when Detection Result card shows its own inline bar) */}
+                    {!(activeTab === "upload" && currentImage && !isRunning && !inferenceError) && (
+                      <div className="md:hidden">
+                        <button
+                          ref={mobileSheetTriggerRef}
+                          type="button"
+                          aria-expanded={isMobileSettingsOpen}
+                          aria-controls="mobile-settings-sheet"
+                          onClick={openMobileSheet}
+                          className="bento-btn flex min-h-[52px] w-full items-center justify-between gap-2.5 rounded-2xl bg-white px-3.5 py-2 text-left shadow-xs"
+                        >
+                          <span className="flex min-w-0 items-center gap-2.5">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#5B6E28] text-white">
+                              <SlidersHorizontal
+                                className="h-4 w-4"
+                                aria-hidden="true"
+                              />
+                            </span>
+                            <span className="min-w-0">
+                              <span className="block text-xs font-bold text-[#1F2612]">
+                                Detection Settings
+                              </span>
+                              <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                                <span className="rounded-full bg-[#E7ECE8] px-2 py-0.5 font-mono text-[10px] font-bold text-[#1F2612]">
+                                  Conf {confThreshold.toFixed(2)}
+                                </span>
+                                <span className="rounded-full bg-[#E7ECE8] px-2 py-0.5 font-mono text-[10px] font-bold text-[#1F2612]">
+                                  IoU {iouThreshold.toFixed(2)}
+                                </span>
+                                <span className="rounded-full bg-[#FF5A1C]/20 px-2 py-0.5 font-mono text-[10px] font-bold text-[#1F2612]">
+                                  ROI {roadRoiFilter ? `${roiTopPercent}%` : "OFF"}
+                                </span>
+                              </span>
+                            </span>
+                          </span>
+                          <span className="shrink-0 rounded-full bg-[#FF5A1C] px-3.5 py-1.5 text-xs font-bold text-[#1F2612]">
+                            Tune
+                          </span>
+                        </button>
+                      </div>
+                    )}
                     {/* Model missing guidance banner */}
                     {modelReady === false && (
                       <div className="rounded-3xl bg-[#E7ECE8] p-5 space-y-3">
@@ -1003,9 +1097,13 @@ export default function Home() {
                           image={currentImage.image}
                           detections={detections}
                           inferenceMs={result?.inferenceMs}
+                          confThreshold={confThreshold}
+                          iouThreshold={iouThreshold}
                           roadRoiFilter={roadRoiFilter}
                           roiTopPercent={roiTopPercent}
                           onRoiTopPercentChange={setRoiTopPercent}
+                          onOpenMobileSettings={openMobileSheet}
+                          isMobileSettingsOpen={isMobileSettingsOpen}
                           filteredByRoi={result?.filteredByRoi}
                           imageMeta={{
                             width: currentImage.width,
@@ -1014,7 +1112,6 @@ export default function Home() {
                             detectedFormat: currentImage.detectedFormat,
                           }}
                           onReset={handleReset}
-                          downloadTriggerRef={downloadTriggerRef}
                         />
                       )
                     ) : (
@@ -1131,11 +1228,11 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Mobile (< 768px) Slide-Up Bottom Sheet Drawer for Detection Settings */}
+      {/* Mobile (< 768px) Half-Height (~48vh) Slide-Up Bottom Sheet so photo stays visible live while tuning */}
       <div
         id="mobile-settings-sheet"
         role="dialog"
-        aria-modal="true"
+        aria-modal="false"
         aria-labelledby="mobile-settings-title"
         inert={!isMobileSettingsOpen ? true : undefined}
         className={`fixed inset-0 z-50 md:hidden transition-opacity duration-200 ${
@@ -1144,35 +1241,35 @@ export default function Home() {
             : "pointer-events-none opacity-0"
         }`}
       >
-        {/* Backdrop */}
+        {/* Subtle non-blurring backdrop so the photo above remains crystal clear while dragging sliders */}
         <div
           aria-hidden="true"
           onClick={closeMobileSheet}
-          className="absolute inset-0 bg-[#1F2612]/45 backdrop-blur-[2px]"
+          className="absolute inset-0 bg-[#1F2612]/12"
         />
 
-        {/* Slide-Up Sheet Panel */}
+        {/* Half-Height Slide-Up Sheet Panel (~48dvh) */}
         <div
-          className={`absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-[28px] bg-[#F3F6F4] p-5 shadow-2xl transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+          className={`absolute inset-x-0 bottom-0 max-h-[48dvh] overflow-y-auto rounded-t-[28px] border-t-2 border-[#5B6E28]/25 bg-[#F3F6F4] px-4 pt-3 pb-5 shadow-[0_-12px_36px_rgba(31,38,18,0.22)] transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
             isMobileSettingsOpen ? "translate-y-0" : "translate-y-full"
           }`}
         >
           {/* Drag handle indicator */}
           <div
             aria-hidden="true"
-            className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-[#C3CCC4]"
+            className="mx-auto mb-2.5 h-1.5 w-12 rounded-full bg-[#C3CCC4]"
           />
 
-          <div className="mb-4 flex items-center justify-between gap-2">
+          <div className="mb-3 flex items-center justify-between gap-2">
             <div>
               <h2
                 id="mobile-settings-title"
-                className="text-base font-bold text-[#1F2612]"
+                className="text-sm font-bold text-[#1F2612]"
               >
                 Detection Settings
               </h2>
-              <p className="text-xs text-[#5F6854]">
-                Changes update road detection live
+              <p className="text-[11px] text-[#5F6854]">
+                Slide to tune live while viewing the photo above
               </p>
             </div>
 

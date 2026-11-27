@@ -1,7 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Download, GripHorizontal, RotateCcw, ShieldCheck } from "lucide-react";
+import {
+  Download,
+  GripHorizontal,
+  RotateCcw,
+  ShieldCheck,
+  SlidersHorizontal,
+} from "lucide-react";
 import type { Detection } from "@/lib/yoloOnnx";
 import { formatBytes } from "@/lib/fileValidator";
 
@@ -12,9 +18,13 @@ interface DetectionCanvasProps {
   image: HTMLImageElement;
   detections: Detection[];
   inferenceMs?: number | null;
+  confThreshold: number;
+  iouThreshold: number;
   roadRoiFilter: boolean;
   roiTopPercent: number;
   onRoiTopPercentChange: (nextPercent: number) => void;
+  onOpenMobileSettings: () => void;
+  isMobileSettingsOpen: boolean;
   filteredByRoi?: number;
   imageMeta?: {
     width: number;
@@ -23,20 +33,22 @@ interface DetectionCanvasProps {
     detectedFormat: string;
   };
   onReset: () => void;
-  downloadTriggerRef?: React.MutableRefObject<(() => void) | null>;
 }
 
 export function DetectionCanvas({
   image,
   detections,
   inferenceMs,
+  confThreshold,
+  iouThreshold,
   roadRoiFilter,
   roiTopPercent,
   onRoiTopPercentChange,
+  onOpenMobileSettings,
+  isMobileSettingsOpen,
   filteredByRoi = 0,
   imageMeta,
   onReset,
-  downloadTriggerRef,
 }: DetectionCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -126,17 +138,6 @@ export function DetectionCanvas({
     link.download = `road-damage-detection-${Date.now()}.png`;
     link.click();
   }, [roadRoiFilter, roiTopPercent]);
-
-  useEffect(() => {
-    if (downloadTriggerRef) {
-      downloadTriggerRef.current = handleDownload;
-    }
-    return () => {
-      if (downloadTriggerRef) {
-        downloadTriggerRef.current = null;
-      }
-    };
-  }, [downloadTriggerRef, handleDownload]);
 
   const updateRoiFromClientY = useCallback(
     (clientY: number) => {
@@ -247,6 +248,42 @@ export function DetectionCanvas({
             Download PNG
           </button>
         </div>
+      </div>
+
+      {/* Prominent Mobile (< 768px) Detection Settings Trigger right above the photo */}
+      <div className="md:hidden">
+        <button
+          type="button"
+          aria-expanded={isMobileSettingsOpen}
+          aria-controls="mobile-settings-sheet"
+          onClick={onOpenMobileSettings}
+          className="bento-btn flex min-h-[52px] w-full items-center justify-between gap-2.5 rounded-2xl bg-white px-3.5 py-2 text-left shadow-xs"
+        >
+          <span className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#5B6E28] text-white">
+              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-xs font-bold text-[#1F2612]">
+                Detection Settings
+              </span>
+              <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                <span className="rounded-full bg-[#E7ECE8] px-2 py-0.5 font-mono text-[10px] font-bold text-[#1F2612]">
+                  Conf {confThreshold.toFixed(2)}
+                </span>
+                <span className="rounded-full bg-[#E7ECE8] px-2 py-0.5 font-mono text-[10px] font-bold text-[#1F2612]">
+                  IoU {iouThreshold.toFixed(2)}
+                </span>
+                <span className="rounded-full bg-[#FF5A1C]/20 px-2 py-0.5 font-mono text-[10px] font-bold text-[#1F2612]">
+                  ROI {roadRoiFilter ? `${roiTopPercent}%` : "OFF"}
+                </span>
+              </span>
+            </span>
+          </span>
+          <span className="shrink-0 rounded-full bg-[#FF5A1C] px-3.5 py-1.5 text-xs font-bold text-[#1F2612]">
+            Tune
+          </span>
+        </button>
       </div>
 
       {/* Image stage with interactive draggable Road ROI Horizon overlay */}
