@@ -38,7 +38,7 @@ export function CameraCapture({ onImageReady, disabled }: CameraCaptureProps) {
 
       if (!navigator.mediaDevices?.getUserMedia) {
         setError(
-          "Browser tidak mendukung akses kamera. Pastikan web dibuka melalui HTTPS atau localhost."
+          "Camera access is not supported in this browser. Make sure the app is opened over HTTPS or localhost."
         );
         return;
       }
@@ -61,7 +61,7 @@ export function CameraCapture({ onImageReady, disabled }: CameraCaptureProps) {
         }
       } catch {
         setError(
-          "Gagal mengakses kamera. Pastikan izin kamera telah diberikan pada browser."
+          "Unable to access camera. Please allow camera permissions in your browser settings."
         );
       }
     },
@@ -99,9 +99,9 @@ export function CameraCapture({ onImageReady, disabled }: CameraCaptureProps) {
       const blob = await new Promise<Blob | null>((resolve) =>
         canvas.toBlob(resolve, "image/jpeg", 0.92)
       );
-      if (!blob) throw new Error("Gagal mengambil gambar dari kamera.");
+      if (!blob) throw new Error("Failed to capture frame from camera.");
 
-      const file = new File([blob], `camera-capture-${Date.now()}.jpg`, {
+      const file = new File([blob], `road-capture-${Date.now()}.jpg`, {
         type: "image/jpeg",
       });
 
@@ -114,7 +114,7 @@ export function CameraCapture({ onImageReady, disabled }: CameraCaptureProps) {
       stopCamera();
       onImageReady(result.data);
     } catch {
-      setError("Terjadi kesalahan saat menangkap foto dari kamera.");
+      setError("An unexpected error occurred while capturing the camera frame.");
     } finally {
       setIsCapturing(false);
     }
@@ -122,8 +122,8 @@ export function CameraCapture({ onImageReady, disabled }: CameraCaptureProps) {
 
   return (
     <div className="space-y-3">
-      <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-950">
-        <div className="relative aspect-video w-full flex items-center justify-center">
+      <div className="overflow-hidden rounded-3xl bg-[#E7ECE8]">
+        <div className="relative flex min-h-[340px] aspect-video w-full items-center justify-center bg-[#1F2612]">
           <video
             ref={videoRef}
             playsInline
@@ -133,57 +133,57 @@ export function CameraCapture({ onImageReady, disabled }: CameraCaptureProps) {
 
           {!isActive && (
             <div className="flex flex-col items-center justify-center p-8 text-center">
-              <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-500/15 text-blue-400">
+              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#5B6E28] text-[#F3F6F4]">
                 <Camera className="h-7 w-7" />
               </div>
-              <p className="text-base font-semibold text-white">
-                Kamera Langsung (HP / Webcam)
+              <p className="text-lg font-semibold text-[#F3F6F4]">
+                Live Road Surface Camera
               </p>
-              <p className="mt-1 max-w-md text-sm text-slate-400">
-                Foto dijepret langsung ke memori browser tanpa dikirim ke server.
-                Mendukung kamera belakang untuk survei jalan.
+              <p className="mt-1.5 max-w-md text-sm text-[#C3CCC4]">
+                Capture pavement photos directly into browser memory with zero
+                server upload. Supports rear mobile cameras and webcams.
               </p>
               <button
                 type="button"
                 disabled={disabled}
                 onClick={() => startCamera(facingMode)}
-                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-500 transition-colors disabled:opacity-50"
+                className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#FF5A1C] px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-95 disabled:opacity-50"
               >
                 <Camera className="h-4 w-4" />
-                Aktifkan Kamera
+                Enable Camera
               </button>
             </div>
           )}
         </div>
 
         {isActive && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 bg-slate-900 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-[#E7ECE8] px-5 py-3.5">
             <button
               type="button"
               onClick={handleToggleFacing}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-700 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#1F2612] transition-colors hover:bg-[#F3F6F4]"
             >
-              <RefreshCw className="h-3.5 w-3.5" />
-              {facingMode === "environment" ? "Kamera Belakang" : "Kamera Depan"}
+              <RefreshCw className="h-3.5 w-3.5 text-[#5B6E28]" />
+              {facingMode === "environment" ? "Rear Camera" : "Front Camera"}
             </button>
 
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={stopCamera}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#5F6854] transition-colors hover:text-[#1F2612]"
               >
                 <StopCircle className="h-3.5 w-3.5" />
-                Tutup
+                Stop
               </button>
               <button
                 type="button"
                 disabled={isCapturing || disabled}
                 onClick={handleCapture}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500 transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#FF5A1C] px-5 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-95 disabled:opacity-50"
               >
                 <Camera className="h-3.5 w-3.5" />
-                {isCapturing ? "Memproses..." : "Jepret & Deteksi"}
+                {isCapturing ? "Capturing..." : "Capture & Detect"}
               </button>
             </div>
           </div>
@@ -193,9 +193,9 @@ export function CameraCapture({ onImageReady, disabled }: CameraCaptureProps) {
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-red-500/30 bg-red-500/10 p-3.5 text-sm text-red-700 dark:text-red-300"
+          className="flex items-start gap-2.5 rounded-2xl bg-[#FF5A1C]/12 p-4 text-sm font-medium text-[#1F2612]"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#FF5A1C]" />
           <span>{error}</span>
         </div>
       )}

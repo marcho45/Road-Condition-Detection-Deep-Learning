@@ -1,12 +1,25 @@
 import * as ort from "onnxruntime-web";
-import { getClassMeta, MODEL_PATHS, type ModelVariant } from "./labels";
+import {
+  DEFAULT_INFERENCE_OPTIONS,
+  getClassMeta,
+  MODEL_PATH,
+} from "./labels";
 
 export const INPUT_SIZE = 640;
+export const ROAD_ROI_TOP_RATIO = DEFAULT_INFERENCE_OPTIONS.roiTopRatio;
+
+export interface InferenceOptions {
+  confThreshold?: number;
+  iouThreshold?: number;
+  roadRoiFilter?: boolean;
+  agnosticNms?: boolean;
+}
 
 export interface Detection {
   id: string;
   classId: number;
   code: string;
+  name: string;
   label: string;
   color: string;
   confidence: number;
@@ -22,13 +35,13 @@ export interface Detection {
 }
 
 export interface InferenceResult {
-  variant: ModelVariant;
   detections: Detection[];
   inferenceMs: number;
   numClasses: number;
+  filteredByRoi: number;
 }
 
-const sessionCache = new Map<ModelVariant, ort.InferenceSession>();
+let cachedSession: ort.InferenceSession | null = null;
 let ortConfigured = false;
 
 function configureOrt() {
@@ -38,35 +51,32 @@ function configureOrt() {
   ortConfigured = true;
 }
 
-export async function checkModelExists(variant: ModelVariant): Promise<boolean> {
+export async function checkModelExists(): Promise<boolean> {
   try {
-    const res = await fetch(MODEL_PATHS[variant], { method: "HEAD" });
+    const res = await fetch(MODEL_PATH, { method: "HEAD" });
     return res.ok;
   } catch {
     return false;
   }
 }
 
-async function getSession(variant: ModelVariant): Promise<ort.InferenceSession> {
-  const cached = sessionCache.get(variant);
-  if (cached) return cached;
+async function getSession(): Promise<ort.InferenceSession> {
+  if (cachedSession) return cachedSession;
 
   configureOrt();
-  const modelUrl = MODEL_PATHS[variant];
-  const exists = await checkModelExists(variant);
+  const exists = await checkModelExists();
   if (!exists) {
     throw new Error(
-      `File model ${modelUrl} belum ditemukan. Ekspor model ke ONNX lalu simpan di public${modelUrl}.`
+      `Model file ${MODEL_PATH} was not found. Export your fine-tuned YOLOv8n weights to ONNX and place the file at public${MODEL_PATH}.`
     );
   }
 
-  const session = await ort.InferenceSession.create(modelUrl, {
+  cachedSession = await ort.InferenceSession.create(MODEL_PATH, {
     executionProviders: ["wasm"],
     graphOptimizationLevel: "all",
   });
 
-  sessionCache.set(variant, session);
-  return session;
+  return cachedSession;
 }
 
 interface LetterboxResult {
@@ -91,7 +101,7 @@ function preprocessLetterbox(image: HTMLImageElement): LetterboxResult {
   canvas.height = INPUT_SIZE;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) {
-    throw new Error("Canvas 2D context tidak tersedia di browser.");
+    throw new Error("Canvas 2D context is not available in this browser.");
   }
 
   // Standard Ultralytics YOLOv8 letterbox gray padding (114, 114, 114)
@@ -129,17 +139,19 @@ function computeIoU(a: Detection["box"], b: Detection["box"]): number {
   return interArea / (areaA + areaB - interArea);
 }
 
-function applyNMS(candidates: Detection[], iouThreshold: number): Detection[] {
+function applyNMS(
+  candidates: Detection[],
+  iouThreshold: number,
+  agnosticNms: boolean
+): Detection[] {
   const sorted = [...candidates].sort((a, b) => b.confidence - a.confidence);
   const kept: Detection[] = [];
 
   for (const cand of sorted) {
     let suppressed = false;
     for (const existing of kept) {
-      if (
-        existing.classId === cand.classId &&
-        computeIoU(existing.box, cand.box) > iouThreshold
-      ) {
+      const sameGroup = agnosticNms || existing.classId === cand.classId;
+      if (sameGroup && computeIoU(existing.box, cand.box) > iouThreshold) {
         suppressed = true;
         break;
       }
@@ -154,11 +166,18 @@ function applyNMS(candidates: Detection[], iouThreshold: number): Detection[] {
 
 export async function runYoloInference(
   image: HTMLImageElement,
-  variant: ModelVariant,
-  confThreshold = 0.25,
-  iouThreshold = 0.45
+  options: InferenceOptions = {}
 ): Promise<InferenceResult> {
-  const session = await getSession(variant);
+  const confThreshold =
+    options.confThreshold ?? DEFAULT_INFERENCE_OPTIONS.confThreshold;
+  const iouThreshold =
+    options.iouThreshold ?? DEFAULT_INFERENCE_OPTIONS.iouThreshold;
+  const roadRoiFilter =
+    options.roadRoiFilter ?? DEFAULT_INFERENCE_OPTIONS.roadRoiFilter;
+  const agnosticNms =
+    options.agnosticNms ?? DEFAULT_INFERENCE_OPTIONS.agnosticNms;
+
+  const session = await getSession();
   const { tensorData, scale, padX, padY } = preprocessLetterbox(image);
 
   const inputName = session.inputNames[0];
@@ -182,7 +201,6 @@ export async function runYoloInference(
     const raw = outputTensor.data as Float32Array;
 
     // YOLOv8 default ONNX shape: [1, 4 + numClasses, numAnchors] (e.g. [1, 8, 8400])
-    // Also support transposed [1, numAnchors, 4 + numClasses]
     const isChannelFirst = dims[1] < dims[2];
     const numAttrs = isChannelFirst ? dims[1] : dims[2];
     const numAnchors = isChannelFirst ? dims[2] : dims[1];
@@ -190,7 +208,9 @@ export async function runYoloInference(
 
     const imgW = image.naturalWidth;
     const imgH = image.naturalHeight;
+    const roiCutoffY = ROAD_ROI_TOP_RATIO * imgH;
     const candidates: Detection[] = [];
+    let filteredByRoi = 0;
 
     const readVal = (attr: number, anchor: number) =>
       isChannelFirst
@@ -225,11 +245,19 @@ export async function runYoloInference(
       const height = y2 - y1;
       if (width <= 1 || height <= 1) continue;
 
-      const meta = getClassMeta(bestClass, numClasses);
+      // Road ROI filter: ignore detections whose vertical center is above 35% of image height
+      const yc = (y1 + y2) / 2;
+      if (roadRoiFilter && yc < roiCutoffY) {
+        filteredByRoi += 1;
+        continue;
+      }
+
+      const meta = getClassMeta(bestClass);
       candidates.push({
-        id: `${variant}-${bestClass}-${i}`,
+        id: `det-${bestClass}-${i}`,
         classId: bestClass,
         code: meta.code,
+        name: meta.name,
         label: meta.label,
         color: meta.color,
         confidence: bestScore,
@@ -237,13 +265,13 @@ export async function runYoloInference(
       });
     }
 
-    const detections = applyNMS(candidates, iouThreshold);
+    const detections = applyNMS(candidates, iouThreshold, agnosticNms);
 
     return {
-      variant,
       detections,
       inferenceMs,
       numClasses,
+      filteredByRoi,
     };
   } finally {
     inputTensor.dispose();

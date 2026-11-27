@@ -71,13 +71,13 @@ function detectMagicFormat(bytes: Uint8Array): "JPEG" | "PNG" | "WEBP" | null {
 export async function validateImageFile(file: File): Promise<ValidationResult> {
   // 1. Check empty / max size
   if (file.size === 0) {
-    return { ok: false, error: "File kosong tidak dapat diproses." };
+    return { ok: false, error: "Empty file cannot be processed." };
   }
   if (file.size > MAX_FILE_SIZE_BYTES) {
     const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
     return {
       ok: false,
-      error: `Ukuran file ${sizeMb} MB melebihi batas keamanan maksimal 5 MB.`,
+      error: `File size (${sizeMb} MB) exceeds the 5 MB security limit.`,
     };
   }
 
@@ -85,7 +85,7 @@ export async function validateImageFile(file: File): Promise<ValidationResult> {
   if (!ALLOWED_MIME_TYPES.has(file.type)) {
     return {
       ok: false,
-      error: "Format file tidak didukung. Gunakan foto JPG, PNG, atau WebP.",
+      error: "Unsupported file format. Please upload a JPG, PNG, or WebP image.",
     };
   }
 
@@ -96,7 +96,7 @@ export async function validateImageFile(file: File): Promise<ValidationResult> {
     return {
       ok: false,
       error:
-        "Header binary (magic bytes) tidak valid. File bukan gambar JPG/PNG/WebP asli.",
+        "Invalid binary header (magic bytes). The file is not a genuine JPG, PNG, or WebP image.",
     };
   }
 
@@ -107,7 +107,7 @@ export async function validateImageFile(file: File): Promise<ValidationResult> {
     const image = await new Promise<HTMLImageElement>((resolve, reject) => {
       const img = new Image();
       img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error("Gagal membaca data gambar."));
+      img.onerror = () => reject(new Error("Failed to decode image data."));
       img.src = previewUrl;
     });
 
@@ -118,7 +118,7 @@ export async function validateImageFile(file: File): Promise<ValidationResult> {
       URL.revokeObjectURL(previewUrl);
       return {
         ok: false,
-        error: `Resolusi gambar (${image.naturalWidth}×${image.naturalHeight} px) melebihi batas aman maksimal ${MAX_IMAGE_DIMENSION}×${MAX_IMAGE_DIMENSION} px.`,
+        error: `Image resolution (${image.naturalWidth}×${image.naturalHeight} px) exceeds the ${MAX_IMAGE_DIMENSION}×${MAX_IMAGE_DIMENSION} px safety limit.`,
       };
     }
 
@@ -138,7 +138,7 @@ export async function validateImageFile(file: File): Promise<ValidationResult> {
     URL.revokeObjectURL(previewUrl);
     return {
       ok: false,
-      error: "File gambar rusak atau tidak dapat didekode oleh browser.",
+      error: "The image file appears corrupted or could not be decoded by the browser.",
     };
   }
 }

@@ -1,25 +1,126 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  color-scheme: light;
+  --bg-main: #F3F6F4;
+  --surface-bento: #E7ECE8;
+  --surface-white: #FFFFFF;
+  --primary-olive: #5B6E28;
+  --highlight-moss: #7E8E36;
+  --accent-orange: #FF5A1C;
+  --ink-primary: #1F2612;
+  --ink-secondary: #5F6854;
+  --slot-dashed: #C3CCC4;
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-background: var(--bg-main);
+  --color-foreground: var(--ink-primary);
   --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #020617;
-    --foreground: #f1f5f9;
+body {
+  background-color: #F3F6F4;
+  color: #1F2612;
+}
+
+/* Consistent accessible focus ring */
+:where(button, input, [role="button"], [role="tab"], [role="switch"]):focus-visible {
+  outline: 2px solid #FF5A1C;
+  outline-offset: 2px;
+}
+
+/* Subtle compositor-only fade-in for tab panels & detection results */
+@keyframes bentoFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
+.bento-fade-in {
+  animation: bentoFadeIn 200ms var(--ease-smooth) both;
+}
+
+/* Subtle micro-interaction for buttons & pill tabs */
+.bento-btn {
+  transition-property: transform, background-color, color, opacity;
+  transition-duration: 180ms;
+  transition-timing-function: var(--ease-smooth);
+}
+
+.bento-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.bento-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Forced-colors fallback for selected tab */
+@media (forced-colors: active) {
+  [role="tab"][aria-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+/* Custom Safety Orange range slider */
+input[type="range"].bento-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: #D4DDD5;
+  accent-color: #FF5A1C;
+  cursor: pointer;
+}
+
+input[type="range"].bento-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #FF5A1C;
+  cursor: pointer;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 2px 6px rgba(31, 38, 18, 0.18);
+  transition: transform 160ms var(--ease-smooth);
+}
+
+input[type="range"].bento-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+}
+
+input[type="range"].bento-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #FF5A1C;
+  cursor: pointer;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 2px 6px rgba(31, 38, 18, 0.18);
+  transition: transform 160ms var(--ease-smooth);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bento-fade-in {
+    animation: none;
+  }
+
+  .bento-btn,
+  .bento-btn:hover,
+  .bento-btn:active,
+  input[type="range"].bento-slider::-webkit-slider-thumb,
+  input[type="range"].bento-slider::-moz-range-thumb {
+    transition: none;
+    transform: none;
+  }
 }

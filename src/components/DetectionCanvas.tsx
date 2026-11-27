@@ -1,25 +1,35 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Download } from "lucide-react";
-import type { Detection } from "@/lib/yoloOnnx";
+import { Download, RotateCcw, ShieldCheck } from "lucide-react";
+import { ROAD_ROI_TOP_RATIO, type Detection } from "@/lib/yoloOnnx";
+import { formatBytes } from "@/lib/fileValidator";
 
 interface DetectionCanvasProps {
   image: HTMLImageElement;
   detections: Detection[];
-  title: string;
-  subtitle?: string;
   inferenceMs?: number | null;
-  filenamePrefix?: string;
+  roadRoiFilter: boolean;
+  filteredByRoi?: number;
+  imageMeta?: {
+    width: number;
+    height: number;
+    sizeBytes: number;
+    detectedFormat: string;
+  };
+  onReset: () => void;
+  downloadTriggerRef?: React.MutableRefObject<(() => void) | null>;
 }
 
 export function DetectionCanvas({
   image,
   detections,
-  title,
-  subtitle,
   inferenceMs,
-  filenamePrefix = "road-damage-result",
+  roadRoiFilter,
+  filteredByRoi = 0,
+  imageMeta,
+  onReset,
+  downloadTriggerRef,
 }: DetectionCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -37,23 +47,62 @@ export function DetectionCanvas({
     ctx.clearRect(0, 0, w, h);
     ctx.drawImage(image, 0, 0, w, h);
 
-    const lineWidth = Math.max(2, Math.round(Math.min(w, h) / 240));
-    const fontSize = Math.max(13, Math.round(Math.min(w, h) / 42));
+    const lineWidth = Math.max(2, Math.round(Math.min(w, h) / 220));
+    const fontSize = Math.max(14, Math.round(Math.min(w, h) / 40));
+
+    // Subtle Road ROI horizon guide at 35% image height when enabled
+    if (roadRoiFilter) {
+      const horizonY = Math.round(h * ROAD_ROI_TOP_RATIO);
+      ctx.save();
+      ctx.fillStyle = "rgba(31, 38, 18, 0.14)";
+      ctx.fillRect(0, 0, w, horizonY);
+
+      ctx.beginPath();
+      ctx.setLineDash([Math.max(8, lineWidth * 4), Math.max(6, lineWidth * 3)]);
+      ctx.moveTo(0, horizonY);
+      ctx.lineTo(w, horizonY);
+      ctx.strokeStyle = "rgba(243, 246, 244, 0.85)";
+      ctx.lineWidth = Math.max(1.5, lineWidth * 0.75);
+      ctx.stroke();
+
+      const roiFontSize = Math.max(11, Math.round(fontSize * 0.78));
+      ctx.font = `600 ${roiFontSize}px ui-sans-serif, system-ui, sans-serif`;
+      const roiLabel = "Road ROI Horizon (35%)";
+      const labelMetrics = ctx.measureText(roiLabel);
+      const pillPadX = 10;
+      const pillPadY = 4;
+      const pillW = labelMetrics.width + pillPadX * 2;
+      const pillH = roiFontSize + pillPadY * 2;
+      const pillX = 12;
+      const pillY = Math.max(8, horizonY - pillH - 8);
+
+      ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(31, 38, 18, 0.72)";
+      ctx.beginPath();
+      ctx.roundRect(pillX, pillY, pillW, pillH, 999);
+      ctx.fill();
+
+      ctx.fillStyle = "#F3F6F4";
+      ctx.textBaseline = "top";
+      ctx.fillText(roiLabel, pillX + pillPadX, pillY + pillPadY);
+      ctx.restore();
+    }
+
     ctx.font = `700 ${fontSize}px ui-sans-serif, system-ui, sans-serif`;
 
     for (const det of detections) {
       const { x1, y1, width, height } = det.box;
 
-      // Bounding box
+      // High-contrast bounding box
       ctx.strokeStyle = det.color;
       ctx.lineWidth = lineWidth;
       ctx.strokeRect(x1, y1, width, height);
 
-      // Subtle translucent fill
-      ctx.fillStyle = `${det.color}22`;
+      // Subtle translucent highlight fill
+      ctx.fillStyle = `${det.color}24`;
       ctx.fillRect(x1, y1, width, height);
 
-      // Label badge
+      // Crisp label tag
       const text = `${det.code} ${(det.confidence * 100).toFixed(1)}%`;
       const textMetrics = ctx.measureText(text);
       const padX = 8;
@@ -65,11 +114,11 @@ export function DetectionCanvas({
       ctx.fillStyle = det.color;
       ctx.fillRect(x1, badgeY, badgeW, badgeH);
 
-      ctx.fillStyle = "#ffffff";
+      ctx.fillStyle = "#FFFFFF";
       ctx.textBaseline = "top";
       ctx.fillText(text, x1 + padX, badgeY + padY);
     }
-  }, [image, detections]);
+  }, [image, detections, roadRoiFilter]);
 
   const handleDownload = () => {
     const canvas = canvasRef.current;
@@ -77,51 +126,120 @@ export function DetectionCanvas({
     const url = canvas.toDataURL("image/png");
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${filenamePrefix}-${Date.now()}.png`;
+    link.download = `road-damage-detection-${Date.now()}.png`;
     link.click();
   };
 
+  useEffect(() => {
+    if (downloadTriggerRef) {
+      downloadTriggerRef.current = handleDownload;
+    }
+    return () => {
+      if (downloadTriggerRef) {
+        downloadTriggerRef.current = null;
+      }
+    };
+  });
+
   return (
-    <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 px-4 py-3">
+    <div className="bento-fade-in overflow-hidden rounded-3xl bg-[#E7ECE8] p-4 sm:p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-            {title}
-          </h3>
-          {subtitle && (
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {subtitle}
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-base font-bold text-[#1F2612]">
+              Detection Result
+            </h3>
+            <span className="rounded-full bg-[#5B6E28] px-2.5 py-0.5 text-[11px] font-semibold text-white">
+              {detections.length}{" "}
+              {detections.length === 1 ? "object" : "objects"}
+            </span>
+            {typeof inferenceMs === "number" && (
+              <span className="rounded-full bg-white px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#1F2612]">
+                {inferenceMs.toFixed(0)} ms
+              </span>
+            )}
+            {roadRoiFilter && filteredByRoi > 0 && (
+              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#5F6854]">
+                {filteredByRoi} filtered above horizon
+              </span>
+            )}
+          </div>
+          {imageMeta && (
+            <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-[#5F6854]">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#5B6E28]" />
+              Verified {imageMeta.detectedFormat} • {imageMeta.width}×
+              {imageMeta.height} px • {formatBytes(imageMeta.sizeBytes)}
             </p>
           )}
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-300">
-            {detections.length} deteksi
-          </span>
-          {typeof inferenceMs === "number" && (
-            <span className="rounded-full bg-blue-500/10 px-2.5 py-1 text-xs font-medium text-blue-600 dark:text-blue-400">
-              {inferenceMs.toFixed(0)} ms
-            </span>
-          )}
+          <button
+            type="button"
+            onClick={onReset}
+            className="bento-btn inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#1F2612] hover:bg-[#F3F6F4]"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Reset
+          </button>
           <button
             type="button"
             onClick={handleDownload}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-            title="Download gambar hasil anotasi"
+            className="bento-btn inline-flex items-center gap-1.5 rounded-full bg-[#FF5A1C] px-4 py-2 text-xs font-semibold text-white hover:opacity-95"
           >
             <Download className="h-3.5 w-3.5" />
-            Unduh
+            Download PNG
           </button>
         </div>
       </div>
 
-      <div className="relative flex items-center justify-center bg-slate-950/95 p-2">
+      <div className="relative flex items-center justify-center overflow-hidden rounded-2xl bg-[#1F2612] p-2">
         <canvas
           ref={canvasRef}
-          className="max-h-[520px] w-auto max-w-full rounded-lg object-contain"
+          aria-label="Annotated road damage detection canvas"
+          className="max-h-[520px] w-auto max-w-full rounded-xl object-contain"
         />
       </div>
+
+      {detections.length > 0 && (
+        <div className="rounded-2xl bg-white p-4">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-[#5F6854]">
+            Detected Instances ({detections.length})
+          </p>
+          <div className="max-h-44 space-y-2 overflow-y-auto pr-1">
+            {detections.map((det, idx) => (
+              <div
+                key={det.id}
+                className="flex items-center justify-between gap-3 rounded-xl bg-[#F3F6F4] px-3.5 py-2 text-xs"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span
+                    className="h-2.5 w-2.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: det.color }}
+                  />
+                  <span className="font-semibold text-[#1F2612] truncate">
+                    #{idx + 1} {det.label}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2.5 shrink-0">
+                  <div className="h-1.5 w-20 overflow-hidden rounded-full bg-[#E7ECE8]">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${Math.round(det.confidence * 100)}%`,
+                        backgroundColor: det.color,
+                      }}
+                    />
+                  </div>
+                  <span className="w-11 text-right font-mono font-bold text-[#1F2612]">
+                    {(det.confidence * 100).toFixed(1)}%
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

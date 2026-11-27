@@ -2,12 +2,15 @@ export interface DamageClassInfo {
   id: number;
   code: string;
   name: string;
-  nameId: string;
   description: string;
   color: string;
-  bgClass: string;
-  textClass: string;
-  borderClass: string;
+  metrics: {
+    precision: string;
+    recall: string;
+    map50: string;
+    map5095: string;
+    instances: number;
+  };
 }
 
 export const RDD_CLASSES: DamageClassInfo[] = [
@@ -15,104 +18,111 @@ export const RDD_CLASSES: DamageClassInfo[] = [
     id: 0,
     code: "D00",
     name: "Longitudinal Crack",
-    nameId: "Retak Memanjang",
-    description: "Retakan searah jalur kendaraan pada permukaan aspal.",
-    color: "#ef4444",
-    bgClass: "bg-red-500/10",
-    textClass: "text-red-500",
-    borderClass: "border-red-500/30",
+    description: "Linear surface cracks running parallel to the traffic flow direction.",
+    color: "#EF4444",
+    metrics: {
+      precision: "60.9%",
+      recall: "52.4%",
+      map50: "55.6%",
+      map5095: "29.3%",
+      instances: 2430,
+    },
   },
   {
     id: 1,
     code: "D10",
     name: "Transverse Crack",
-    nameId: "Retak Melintang",
-    description: "Retakan tegak lurus terhadap arah jalur kendaraan.",
-    color: "#f59e0b",
-    bgClass: "bg-amber-500/10",
-    textClass: "text-amber-500",
-    borderClass: "border-amber-500/30",
+    description: "Perpendicular fractures cutting across the pavement lane width.",
+    color: "#F59E0B",
+    metrics: {
+      precision: "54.3%",
+      recall: "45.6%",
+      map50: "46.4%",
+      map5095: "20.3%",
+      instances: 959,
+    },
   },
   {
     id: 2,
     code: "D20",
     name: "Alligator Crack",
-    nameId: "Retak Buaya",
-    description: "Retakan saling berhubungan membentuk pola seperti kulit buaya.",
-    color: "#a855f7",
-    bgClass: "bg-purple-500/10",
-    textClass: "text-purple-500",
-    borderClass: "border-purple-500/30",
+    description: "Interconnected fatigue cracking forming a dense web-like pattern.",
+    color: "#A855F7",
+    metrics: {
+      precision: "66.8%",
+      recall: "62.3%",
+      map50: "67.6%",
+      map5095: "35.8%",
+      instances: 1034,
+    },
   },
   {
     id: 3,
     code: "D40",
     name: "Pothole",
-    nameId: "Lubang Jalan",
-    description: "Kerusakan berlubang pada permukaan jalan yang membahayakan.",
-    color: "#06b6d4",
-    bgClass: "bg-cyan-500/10",
-    textClass: "text-cyan-500",
-    borderClass: "border-cyan-500/30",
+    description: "Localized bowl-shaped depressions in the asphalt surface.",
+    color: "#06B6D4",
+    metrics: {
+      precision: "53.8%",
+      recall: "42.8%",
+      map50: "44.5%",
+      map5095: "19.7%",
+      instances: 584,
+    },
   },
 ];
 
-export const COCO_CLASSES: string[] = [
-  "person", "bicycle", "car", "motorcycle", "airplane", "bus", "train", "truck",
-  "boat", "traffic light", "fire hydrant", "stop sign", "parking meter", "bench",
-  "bird", "cat", "dog", "horse", "sheep", "cow", "elephant", "bear", "zebra",
-  "giraffe", "backpack", "umbrella", "handbag", "tie", "suitcase", "frisbee",
-  "skis", "snowboard", "sports ball", "kite", "baseball bat", "baseball glove",
-  "skateboard", "surfboard", "tennis racket", "bottle", "wine glass", "cup",
-  "fork", "knife", "spoon", "bowl", "banana", "apple", "sandwich", "orange",
-  "broccoli", "carrot", "hot dog", "pizza", "donut", "cake", "chair", "couch",
-  "potted plant", "bed", "dining table", "toilet", "tv", "laptop", "mouse",
-  "remote", "keyboard", "cell phone", "microwave", "oven", "toaster", "sink",
-  "refrigerator", "book", "clock", "vase", "scissors", "teddy bear", "hair drier",
-  "toothbrush",
-];
-
-export function getClassMeta(classId: number, numClasses: number): {
+export function getClassMeta(classId: number): {
   code: string;
+  name: string;
   label: string;
   color: string;
 } {
-  if (numClasses === RDD_CLASSES.length && RDD_CLASSES[classId]) {
-    const cls = RDD_CLASSES[classId];
+  const cls = RDD_CLASSES[classId];
+  if (cls) {
     return {
       code: cls.code,
+      name: cls.name,
       label: `${cls.code} · ${cls.name}`,
       color: cls.color,
     };
   }
 
-  if (numClasses === COCO_CLASSES.length && COCO_CLASSES[classId]) {
-    return {
-      code: `COCO:${classId}`,
-      label: COCO_CLASSES[classId],
-      color: "#64748b",
-    };
-  }
-
   return {
     code: `CLS:${classId}`,
+    name: `Class ${classId}`,
     label: `Class ${classId}`,
-    color: "#3b82f6",
+    color: "#FF5A1C",
   };
 }
 
-export const MODEL_PATHS = {
-  finetuned: "/models/yolov8n-finetuned.onnx",
-  baseline: "/models/yolov8n-baseline.onnx",
-} as const;
+export const MODEL_PATH = "/models/yolov8n-finetuned.onnx";
 
-export type ModelVariant = keyof typeof MODEL_PATHS;
+export const DEFAULT_INFERENCE_OPTIONS = {
+  confThreshold: 0.35,
+  iouThreshold: 0.5,
+  roadRoiFilter: true,
+  agnosticNms: true,
+  roiTopRatio: 0.35,
+} as const;
 
 export const PAPER_EVALUATION = {
   architecture: "YOLOv8n (Nano)",
-  dataset: "RDD2022 (4 Target Classes)",
+  epochs: "25 Epochs",
+  optimizer: "AdamW",
   inputSize: "640 × 640",
-  mAP50: "60.26%",
-  mAP5095: "32.48%",
-  runtime: "Client-Side ONNX (WebAssembly)",
+  dataset: "RDD2022 (China_Drone excluded)",
+  trainImages: "20,596",
+  valImages: "3,599",
+  valInstances: "5,007",
+  parameters: "3.13M Params",
+  flops: "8.6 GFLOPs",
+  runtime: "Client-Side ONNX (WASM)",
+  overall: {
+    precision: "58.9%",
+    recall: "50.8%",
+    f1Score: "54.6%",
+    mAP50: "53.5%",
+    mAP5095: "26.3%",
+  },
 };
