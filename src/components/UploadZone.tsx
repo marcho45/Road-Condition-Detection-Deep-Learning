@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Upload, ShieldCheck, AlertCircle, Image as ImageIcon } from "lucide-react";
+import { CloudUpload, Upload, ShieldCheck, AlertCircle, Image as ImageIcon } from "lucide-react";
 import {
   MAX_FILE_SIZE_BYTES,
   MAX_IMAGE_DIMENSION,
@@ -46,10 +46,11 @@ export function UploadZone({ onImageReady, disabled }: UploadZoneProps) {
   const maxMb = (MAX_FILE_SIZE_BYTES / (1024 * 1024)).toFixed(0);
 
   return (
-    <div className="space-y-3">
+    <div className="upload-zone">
       <div
         role="button"
         tabIndex={0}
+        aria-disabled={disabled}
         aria-label="Drop a road surface photo here, or click to browse"
         onClick={() => !disabled && inputRef.current?.click()}
         onKeyDown={(e) => {
@@ -64,11 +65,7 @@ export function UploadZone({ onImageReady, disabled }: UploadZoneProps) {
         }}
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
-        className={`group relative flex min-h-[340px] flex-col items-center justify-center rounded-3xl border-2 border-dashed p-6 sm:p-8 text-center transition-all cursor-pointer ${
-          isDragging
-            ? "border-[#FF5A1C] bg-[#FF5A1C]/5"
-            : "border-[#C3CCC4] bg-[#E7ECE8] hover:border-[#5B6E28]"
-        } ${disabled ? "opacity-60 pointer-events-none" : ""}`}
+        className={`upload-drop group ${isDragging ? "upload-dragging" : ""} ${disabled ? "pointer-events-none opacity-60" : ""}`}
       >
         <input
           id="road-photo-upload"
@@ -83,45 +80,36 @@ export function UploadZone({ onImageReady, disabled }: UploadZoneProps) {
           }}
         />
 
-        <div className="relative mb-7 flex h-16 w-16 items-center justify-center">
-          <span
-            aria-hidden="true"
-            className="bento-ripple-ring border border-[#5B6E28]/35 bg-white/50"
-          />
-          <span
-            aria-hidden="true"
-            className="bento-ripple-ring bento-ripple-delay-1 border border-[#FF5A1C]/28 bg-[#FF5A1C]/8"
-          />
-          <div className="relative z-10 flex h-16 w-16 items-center justify-center rounded-full bg-white text-[#5B6E28] shadow-xs transition-transform duration-200 group-hover:scale-105">
-            {isValidating ? (
-              <ImageIcon className="h-7 w-7 animate-pulse text-[#FF5A1C]" aria-hidden="true" />
-            ) : (
-              <Upload className="h-7 w-7" aria-hidden="true" />
-            )}
-          </div>
+        <div className="upload-icon">
+          {isValidating ? (
+            <ImageIcon className="h-8 w-8" aria-hidden="true" />
+          ) : (
+            <CloudUpload className="h-8 w-8" aria-hidden="true" />
+          )}
         </div>
 
-        <h2 className="text-lg font-semibold tracking-tight text-[#1F2612]">
+        <h2 className="upload-heading">
           {isValidating
             ? "Validating file security..."
-            : "Drop a road surface photo here, or click to browse"}
+            : "Upload a road surface photo"}
         </h2>
-        <p className="mt-1.5 text-sm text-[#5F6854]">
+        <p className="upload-instruction">Drag and drop a photo or browse files</p>
+        <p className="upload-formats">
           JPG, PNG, or WebP • Max {maxMb} MB • Up to {MAX_IMAGE_DIMENSION}×
           {MAX_IMAGE_DIMENSION} px
         </p>
 
-        <span className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#FF5A1C] px-6 py-2.5 text-xs font-bold text-[#1F2612] transition-opacity group-hover:opacity-95">
+        <span className="control control-primary upload-choose">
           <Upload className="h-4 w-4" aria-hidden="true" />
           Choose Photo
         </span>
 
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs text-[#1F2612]">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 font-medium">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#5B6E28]" aria-hidden="true" />
+        <div className="upload-notes">
+          <span className="upload-note">
+            <ShieldCheck className="h-3.5 w-3.5 text-navy" aria-hidden="true" />
             100% Client-Side (Zero Server Upload)
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 font-medium">
+          <span className="upload-note">
             Magic Bytes &amp; Dimension Check Active
           </span>
         </div>
@@ -130,9 +118,9 @@ export function UploadZone({ onImageReady, disabled }: UploadZoneProps) {
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-2xl bg-[#FF5A1C]/12 p-4 text-sm font-medium text-[#1F2612]"
+          className="flex items-start gap-2 rounded-xl border border-danger/25 bg-danger-surface p-4 text-sm font-medium text-danger"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#FF5A1C]" aria-hidden="true" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}

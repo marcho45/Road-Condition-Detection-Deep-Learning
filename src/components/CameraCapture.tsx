@@ -316,8 +316,8 @@ export function CameraCapture({
 
   return (
     <div className="space-y-3">
-      <div className="overflow-hidden rounded-3xl bg-[#E7ECE8]">
-        <div className="relative flex min-h-[340px] aspect-video w-full items-center justify-center bg-[#1F2612]">
+      <div className="panel overflow-hidden">
+        <div className="relative flex min-h-[280px] sm:min-h-[320px] aspect-video w-full items-center justify-center bg-navy">
           <video
             ref={videoRef}
             autoPlay
@@ -335,8 +335,8 @@ export function CameraCapture({
           />
 
           {isActive && isLiveScan && liveStats && (
-            <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-2 rounded-full bg-[#1F2612]/80 px-3 py-1.5 text-[11px] font-semibold text-[#F3F6F4] backdrop-blur-xs">
-              <span className="h-2 w-2 rounded-full bg-[#FF5A1C]" />
+            <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-2 rounded-lg bg-ink/80 px-3 py-1.5 text-xs font-semibold text-background">
+              <span className="h-2 w-2 rounded-full bg-red-400" />
               <span>Live ~2.5 FPS</span>
               <span>•</span>
               <span>{liveStats.count} detected</span>
@@ -352,24 +352,16 @@ export function CameraCapture({
                 disabled={disabled}
                 onClick={() => startCamera(facingMode)}
                 aria-label="Enable live road surface camera"
-                className="group relative mb-7 flex h-16 w-16 cursor-pointer items-center justify-center rounded-full disabled:opacity-50"
+                className="group mb-4 flex h-12 w-12 cursor-pointer items-center justify-center rounded-lg disabled:opacity-50"
               >
-                <span
-                  aria-hidden="true"
-                  className="bento-ripple-ring border border-[#7E8E36]/70 bg-[#5B6E28]/30"
-                />
-                <span
-                  aria-hidden="true"
-                  className="bento-ripple-ring bento-ripple-delay-1 border border-[#FF5A1C]/45 bg-[#FF5A1C]/12"
-                />
-                <span className="relative z-10 flex h-16 w-16 items-center justify-center rounded-full bg-[#5B6E28] text-[#F3F6F4] shadow-md transition-transform duration-200 group-hover:scale-105 group-active:scale-95">
+                <span className="flex h-12 w-12 items-center justify-center rounded-lg border border-white/25 text-white transition-colors group-hover:bg-white/10">
                   <Camera className="h-7 w-7" aria-hidden="true" />
                 </span>
               </button>
-              <h2 className="text-lg font-semibold text-[#F3F6F4]">
+              <h2 className="text-lg font-semibold text-background">
                 Live Road Surface Camera
               </h2>
-              <p className="mt-1.5 max-w-md text-sm text-[#E7ECE8]">
+              <p className="mt-2 max-w-md text-sm text-surface">
                 Scan pavement live (~2.5 FPS throttled) or capture a photo
                 directly into browser memory over HTTPS with zero server upload.
               </p>
@@ -377,7 +369,7 @@ export function CameraCapture({
                 type="button"
                 disabled={disabled}
                 onClick={() => startCamera(facingMode)}
-                className="bento-btn mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#FF5A1C] px-6 py-2.5 text-sm font-bold text-[#1F2612] hover:opacity-95 disabled:opacity-50"
+                className="ui-button mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-white px-6 py-2 text-sm font-semibold text-navy hover:bg-surface disabled:opacity-50"
               >
                 <Camera className="h-4 w-4" aria-hidden="true" />
                 Enable Camera
@@ -387,14 +379,14 @@ export function CameraCapture({
         </div>
 
         {isActive && (
-          <div className="flex flex-wrap items-center justify-between gap-2 bg-[#E7ECE8] px-4 py-3 sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-surface px-4 py-3 sm:px-5">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={handleToggleFacing}
-                className="bento-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#1F2612] hover:bg-[#F3F6F4]"
+                className="ui-button inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-white px-4 py-2 text-xs font-semibold text-ink hover:bg-background"
               >
-                <RefreshCw className="h-3.5 w-3.5 text-[#5B6E28]" aria-hidden="true" />
+                <RefreshCw className="h-3.5 w-3.5 text-navy" aria-hidden="true" />
                 {facingMode === "environment" ? "Rear Camera" : "Front Camera"}
               </button>
 
@@ -402,10 +394,10 @@ export function CameraCapture({
                 type="button"
                 aria-pressed={isLiveScan}
                 onClick={() => setIsLiveScan((prev) => !prev)}
-                className={`bento-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold ${
+                className={`ui-button inline-flex min-h-[44px] items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold ${
                   isLiveScan
-                    ? "bg-[#5B6E28] text-white"
-                    : "bg-white text-[#1F2612] hover:bg-[#F3F6F4]"
+                    ? "bg-navy text-white"
+                    : "bg-white text-ink hover:bg-background"
                 }`}
               >
                 <Radio className="h-3.5 w-3.5" aria-hidden="true" />
@@ -413,11 +405,11 @@ export function CameraCapture({
               </button>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={stopCamera}
-                className="bento-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#1F2612] hover:bg-[#F3F6F4]"
+                className="ui-button inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-white px-4 py-2 text-xs font-semibold text-ink hover:bg-background"
               >
                 <StopCircle className="h-3.5 w-3.5" aria-hidden="true" />
                 Stop
@@ -426,7 +418,7 @@ export function CameraCapture({
                 type="button"
                 disabled={isCapturing || disabled}
                 onClick={handleCapture}
-                className="bento-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#FF5A1C] px-5 py-2 text-xs font-bold text-[#1F2612] hover:opacity-95 disabled:opacity-50"
+                className="ui-button inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-navy px-5 py-2 text-xs font-semibold text-white hover:bg-blue disabled:opacity-50"
               >
                 <Camera className="h-3.5 w-3.5" aria-hidden="true" />
                 {isCapturing ? "Capturing..." : "Freeze & Save"}
@@ -439,9 +431,9 @@ export function CameraCapture({
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-2xl bg-[#FF5A1C]/12 p-4 text-sm font-medium text-[#1F2612]"
+          className="flex items-start gap-2 rounded-xl border border-danger/25 bg-danger-surface p-4 text-sm font-medium text-danger"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#FF5A1C]" aria-hidden="true" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}

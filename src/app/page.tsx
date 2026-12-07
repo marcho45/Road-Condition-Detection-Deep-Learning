@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Activity,
+  Box,
   AlertTriangle,
   BarChart3,
   Camera,
@@ -10,10 +10,10 @@ import {
   Image as ImageIcon,
   Loader2,
   RotateCcw,
+  Laptop,
   ScanLine,
-  ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
+  Timer,
   Upload,
   X,
 } from "lucide-react";
@@ -54,44 +54,7 @@ const TAB_ITEMS: ReadonlyArray<{
   { id: "metrics", label: "Evaluation", icon: BarChart3 },
 ];
 
-const CAPSULE_SLOTS = 8;
-
-function CapsuleBars({
-  filledCount,
-  fillColor,
-  emptyBorderColor,
-}: {
-  filledCount: number;
-  fillColor: string;
-  emptyBorderColor: string;
-}) {
-  const clamped = Math.max(0, Math.min(CAPSULE_SLOTS, filledCount));
-  return (
-    <div className="mt-4 flex items-end gap-1.5" aria-hidden="true">
-      {Array.from({ length: CAPSULE_SLOTS }).map((_, i) => {
-        const isFilled = i < clamped;
-        const heightClass =
-          i % 3 === 0 ? "h-8" : i % 2 === 0 ? "h-6" : "h-7";
-        return (
-          <span
-            key={i}
-            className={`w-2.5 rounded-full transition-[background-color,opacity] duration-200 ${heightClass}`}
-            style={
-              isFilled
-                ? { backgroundColor: fillColor }
-                : {
-                    border: `1.5px dashed ${emptyBorderColor}`,
-                    backgroundColor: "transparent",
-                  }
-            }
-          />
-        );
-      })}
-    </div>
-  );
-}
-
-function BentoSwitch({
+function SettingSwitch({
   id,
   containerId,
   label,
@@ -111,19 +74,19 @@ function BentoSwitch({
   const labelId = `${id}-label`;
   const hintId = `${id}-hint`;
   return (
-    <div id={containerId} className="rounded-2xl bg-white px-3.5 py-2.5">
-      <div className="flex items-center justify-between gap-2.5">
+    <div id={containerId} className="setting-switch">
+      <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <label
             id={labelId}
             htmlFor={id}
-            className="block cursor-pointer text-[11px] font-bold text-[#1F2612] leading-tight"
+            className="block cursor-pointer text-xs font-semibold text-ink leading-snug"
           >
             {label}
           </label>
           <span
             id={hintId}
-            className="block text-[10px] text-[#5F6854] leading-tight mt-0.5"
+            className="block text-xs text-muted leading-snug mt-0.5"
           >
             {hint}
           </span>
@@ -141,11 +104,11 @@ function BentoSwitch({
           <span
             aria-hidden="true"
             className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 ${
-              checked ? "bg-[#FF5A1C]" : "bg-[#C3CCC4]"
+              checked ? "bg-navy" : "bg-muted"
             }`}
           >
             <span
-              className={`inline-block h-4 w-4 rounded-full bg-white shadow-xs transition-transform duration-200 ${
+              className={`inline-block h-4 w-4 rounded-full bg-white transition-transform duration-200 ${
                 checked ? "translate-x-6" : "translate-x-1"
               }`}
             />
@@ -191,44 +154,40 @@ function DetectionSettingsControls({
   const roiSliderId = `${idPrefix}roi-percent-slider`;
 
   return (
-    <div className="space-y-3.5">
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+    <div className="settings-controls">
+      <div className="settings-thresholds">
         {/* Confidence Slider Card */}
         <div
           id={`${idPrefix}tour-conf`}
-          className="flex flex-col justify-between rounded-3xl bg-[#E7ECE8] p-4"
+          className="setting-threshold"
         >
           <div>
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor={confId}
-                className="text-xs font-bold text-[#1F2612]"
+                className="text-xs font-semibold text-ink"
               >
                 Confidence
               </label>
-              <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-[#5F6854]">
-                Rec: 0.25
-              </span>
+              <div className="setting-value">
+                <output
+                  htmlFor={confId}
+                  className="setting-reading"
+                >
+                  {confThreshold.toFixed(2)}
+                </output>
+                <span className="text-xs font-medium text-muted">
+                  ({Math.round(confThreshold * 100)}% min)
+                </span>
+              </div>
             </div>
             <p
               id={confDescId}
-              className="mt-1 text-[11px] leading-snug text-[#5F6854]"
+              className="mt-1 text-xs leading-snug text-muted"
             >
               Minimum AI certainty needed to draw a box.
             </p>
-          </div>
-
-          <div className="mt-3 flex items-baseline gap-1.5">
-            <output
-              htmlFor={confId}
-              className="font-mono text-2xl font-bold text-[#1F2612]"
-            >
-              {confThreshold.toFixed(2)}
-            </output>
-            <span className="text-[11px] font-medium text-[#5F6854]">
-              ({Math.round(confThreshold * 100)}% min)
-            </span>
-          </div>
+            </div>
 
           <input
             id={confId}
@@ -239,10 +198,11 @@ function DetectionSettingsControls({
             step={0.05}
             value={confThreshold}
             onChange={(e) => setConfThreshold(parseFloat(e.target.value))}
-            className="bento-slider mt-1 w-full"
+            className="settings-slider w-full"
           />
-          <div className="flex items-center justify-between text-[10px] font-medium text-[#5F6854]">
+          <div className="flex items-center justify-between text-xs font-medium text-muted">
             <span>More sensitive</span>
+            <span className="setting-recommendation">Rec: 0.25</span>
             <span>Stricter</span>
           </div>
         </div>
@@ -250,39 +210,35 @@ function DetectionSettingsControls({
         {/* Overlap Filter (NMS IoU) Slider Card */}
         <div
           id={`${idPrefix}tour-iou`}
-          className="flex flex-col justify-between rounded-3xl bg-[#E7ECE8] p-4"
+          className="setting-threshold"
         >
           <div>
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor={iouId}
-                className="text-xs font-bold text-[#1F2612]"
+                className="text-xs font-semibold text-ink"
               >
                 Overlap Filter (IoU)
               </label>
-              <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-[#5F6854]">
-                Rec: 0.50
-              </span>
+              <div className="setting-value">
+                <output
+                  htmlFor={iouId}
+                  className="setting-reading"
+                >
+                  {iouThreshold.toFixed(2)}
+                </output>
+                <span className="text-xs font-medium text-muted">
+                  {iouThreshold <= 0.55 ? "(Clean boxes)" : "(High overlap)"}
+                </span>
+              </div>
             </div>
             <p
               id={iouDescId}
-              className="mt-1 text-[11px] leading-snug text-[#5F6854]"
+              className="mt-1 text-xs leading-snug text-muted"
             >
               Merges duplicate boxes stacked on the same spot.
             </p>
-          </div>
-
-          <div className="mt-3 flex items-baseline gap-1.5">
-            <output
-              htmlFor={iouId}
-              className="font-mono text-2xl font-bold text-[#1F2612]"
-            >
-              {iouThreshold.toFixed(2)}
-            </output>
-            <span className="text-[11px] font-medium text-[#5F6854]">
-              {iouThreshold <= 0.55 ? "(Clean boxes)" : "(High overlap)"}
-            </span>
-          </div>
+            </div>
 
           <input
             id={iouId}
@@ -293,18 +249,19 @@ function DetectionSettingsControls({
             step={0.05}
             value={iouThreshold}
             onChange={(e) => setIouThreshold(parseFloat(e.target.value))}
-            className="bento-slider mt-1 w-full"
+            className="settings-slider w-full"
           />
-          <div className="flex items-center justify-between text-[10px] font-medium text-[#5F6854]">
+          <div className="flex items-center justify-between text-xs font-medium text-muted">
             <span>Fewer duplicates</span>
+            <span className="setting-recommendation">Rec: 0.50</span>
             <span>Allow overlap</span>
           </div>
         </div>
       </div>
 
       {/* Post-Processing Switches Card (with 0–60% ROI Horizon Slider when ON) */}
-      <div className="rounded-3xl bg-[#E7ECE8] p-3.5 space-y-2.5">
-        <BentoSwitch
+      <div className="settings-switches">
+        <SettingSwitch
           id={`${idPrefix}agnostic-nms-switch`}
           containerId={`${idPrefix}tour-agnostic`}
           label="One Label per Spot (Agnostic NMS)"
@@ -313,7 +270,7 @@ function DetectionSettingsControls({
           onChange={setAgnosticNms}
         />
 
-        <BentoSwitch
+        <SettingSwitch
           id={`${idPrefix}roi-filter-switch`}
           containerId={`${idPrefix}tour-roi`}
           label={`Ignore Top ${roiTopPercent}% (Sky & Horizon)`}
@@ -322,17 +279,17 @@ function DetectionSettingsControls({
           onChange={setRoadRoiFilter}
         >
           {roadRoiFilter && (
-            <div className="bento-fade-in mt-2.5 border-t border-[#E7ECE8] pt-2.5">
+            <div className="mt-2 border-t border-line pt-2">
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor={roiSliderId}
-                  className="text-[11px] font-semibold text-[#1F2612]"
+                  className="text-xs font-semibold text-ink"
                 >
                   Horizon Cutoff (0% – 60%)
                 </label>
                 <output
                   htmlFor={roiSliderId}
-                  className="rounded-full bg-[#F3F6F4] px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#1F2612]"
+                  className="rounded-lg bg-background px-2.5 py-0.5 font-mono text-xs font-semibold text-ink"
                 >
                   {roiTopPercent}%
                 </output>
@@ -347,16 +304,16 @@ function DetectionSettingsControls({
                 onChange={(e) =>
                   setRoiTopPercent(parseInt(e.target.value, 10))
                 }
-                className="bento-slider mt-0.5 w-full"
+                className="settings-slider mt-0.5 w-full"
               />
-              <div className="flex items-center justify-between text-[10px] font-medium text-[#5F6854]">
+              <div className="flex items-center justify-between text-xs font-medium text-muted">
                 <span>0% (Full photo)</span>
                 <span>Default 35%</span>
                 <span>60% (Lower road)</span>
               </div>
             </div>
           )}
-        </BentoSwitch>
+        </SettingSwitch>
       </div>
     </div>
   );
@@ -650,363 +607,209 @@ export default function Home() {
         100
       : null;
 
-  const damageBarCount =
-    detections.length === 0
-      ? 0
-      : Math.min(CAPSULE_SLOTS, Math.max(2, detections.length));
-
-  const accuracyBarCount = activeInference
-    ? Math.max(
-        2,
-        Math.min(
-          CAPSULE_SLOTS,
-          Math.round(8 - activeInference.inferenceMs / 120)
-        )
-      )
-    : 5;
-
   const closeMobileSheet = () => {
     setIsMobileSettingsOpen(false);
     mobileSheetTriggerRef.current?.focus();
   };
 
-  return (
-    <div className="min-h-screen bg-[#F3F6F4] text-[#1F2612]">
-      <div className="mx-auto flex max-w-[1440px] gap-6 px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
-        {/* Floating Left Icon Rail (Desktop) */}
-        <aside
-          aria-label="Sidebar"
-          className="hidden lg:flex w-[68px] shrink-0 flex-col items-center justify-between rounded-[28px] bg-[#5B6E28] py-5 text-[#F3F6F4] sticky top-7 h-[calc(100vh-3.5rem)]"
-        >
-          {/* Brand Logo */}
-          <div
-            className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 text-white"
-            title="Road Condition Detection"
-          >
-            <ScanLine className="h-5 w-5" aria-hidden="true" />
-          </div>
+  const modelStatus =
+    modelProgress?.phase === "downloading"
+      ? `Loading ${modelProgress.percent}%`
+      : modelProgress?.phase === "compiling"
+        ? "Initializing WASM"
+        : modelReady === null
+          ? "Checking..."
+          : modelReady
+            ? "Ready"
+            : "Model Missing";
+  const statusTone =
+    modelReady === false ? "missing" : modelStatus === "Ready" ? "ready" : "pending";
 
-          {/* Icon Navigation (48x48px accessible tap targets) */}
-          <nav aria-label="Primary" className="flex flex-col items-center gap-3">
-            {TAB_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
+  const sampleAction = (
+    <button
+      type="button"
+      disabled={isLoadingSample || isRunning || modelReady !== true}
+      onClick={handleTrySamplePhoto}
+      className="control control-secondary"
+    >
+      {isLoadingSample || isRunning ? (
+        <>
+          <Loader2
+            className="ui-icon animate-spin"
+            aria-hidden="true"
+          />
+          {isLoadingSample ? "Loading Sample…" : "Scanning…"}
+        </>
+      ) : modelReady === null ? (
+        <>
+          <Loader2
+            className="ui-icon animate-spin"
+            aria-hidden="true"
+          />
+          Preparing AI…
+        </>
+      ) : (
+        <>
+          <ImageIcon
+            className="ui-icon"
+            aria-hidden="true"
+          />
+          Try Sample Photo
+        </>
+      )}
+    </button>
+  );
+
+  return (
+    <div className="dashboard">
+      <aside aria-label="Sidebar" className="sidebar">
+        <div className="sidebar-brand">
+          <svg className="road-mark" viewBox="0 0 48 40" fill="none" aria-hidden="true">
+            <path d="M4 36 19 4M44 36 29 4" stroke="currentColor" strokeWidth="3" />
+            <path d="M24 4v32" stroke="currentColor" strokeWidth="2" strokeDasharray="4 5" />
+          </svg>
+          <div>
+            <p className="brand-initials">RCD</p>
+            <p className="brand-name">Road Condition<br className="hidden lg:block" /> Detection</p>
+          </div>
+        </div>
+
+        <nav id="sidebar-navigation" aria-label="Primary" className="sidebar-nav">
+          {TAB_ITEMS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                id={`sidebar-${item.id}`}
+                type="button"
+                onClick={() => selectTab(item.id)}
+                aria-current={activeTab === item.id ? "page" : undefined}
+                aria-controls={activeTab === item.id ? `panel-${item.id}` : undefined}
+                className="sidebar-link"
+              >
+                <Icon className="ui-icon" aria-hidden="true" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="sidebar-status" title={`best.onnx: ${modelStatus}`}>
+          <span className="status-dot" data-tone={statusTone} aria-hidden="true" />
+          <span>ONNX</span>
+        </div>
+      </aside>
+
+      <div className="dashboard-content">
+        <header className="hero">
+          <div className="hero-art" aria-hidden="true" />
+          <div className="hero-copy">
+            <h1>Road Condition <span>Detection</span></h1>
+            <p className="hero-context">Road Damage Detection &amp; Surface Health</p>
+            <p className="hero-description">
+              Detect and analyze road surface damage with YOLOv8n and ONNX Runtime Web
+            </p>
+          </div>
+          <div className="hero-actions">
+            <div className="model-status" role="status">
+              <span className="status-dot" data-tone={statusTone} aria-hidden="true" />
+              <span>YOLOv8n ONNX</span>
+              <span aria-hidden="true">·</span>
+              <span>{modelStatus}</span>
+            </div>
+            <button
+              ref={tourTriggerRef}
+              type="button"
+              onClick={() => setIsTourOpen(true)}
+              className="control hero-guide"
+            >
+              <HelpCircle className="ui-icon" aria-hidden="true" />
+              How to Use
+            </button>
+          </div>
+        </header>
+
+        <main className="workspace">
+          <h2 className="workspace-heading">
+            {TAB_ITEMS.find((item) => item.id === activeTab)?.label}
+          </h2>
+          <div id="tour-mode-tabs" role="tablist" aria-label="Dashboard Sections" className="workspace-tabs">
+            {TAB_ITEMS.map((tab, index) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
               return (
                 <button
-                  key={item.id}
+                  key={tab.id}
+                  ref={(el) => {
+                    tabRefs.current[index] = el;
+                  }}
+                  id={`tab-${tab.id}`}
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-controls={isActive ? `panel-${tab.id}` : undefined}
+                  tabIndex={isActive ? 0 : -1}
                   type="button"
-                  onClick={() => selectTab(item.id)}
-                  title={item.label}
-                  aria-label={item.label}
-                  aria-current={isActive ? "page" : undefined}
-                  className={`bento-btn flex h-12 w-12 items-center justify-center rounded-full ${
-                    isActive
-                      ? "bg-[#FF5A1C] text-[#1F2612]"
-                      : "bg-white/12 text-[#F3F6F4] hover:bg-white/20"
-                  }`}
+                  onClick={() => selectTab(tab.id)}
+                  onKeyDown={(e) => handleTabKeyDown(e, index)}
+                  className="control workspace-tab"
                 >
-                  <Icon className="h-5 w-5" aria-hidden="true" />
+                  <Icon className="ui-icon" aria-hidden="true" />
+                  <span>{tab.label}</span>
                 </button>
               );
             })}
-          </nav>
-
-          {/* Model File Status Dot */}
-          <div
-            className="flex flex-col items-center gap-1.5"
-            title={modelReady ? "best.onnx: Ready" : "best.onnx: Model Missing"}
-          >
-            <span
-              className={`h-3 w-3 rounded-full ring-4 ${
-                modelReady
-                  ? "bg-emerald-400 ring-emerald-400/25"
-                  : "bg-[#FF5A1C] ring-[#FF5A1C]/25"
-              }`}
-            />
-            <span className="text-[10px] font-semibold tracking-wide text-[#F3F6F4]">
-              ONNX
-            </span>
-          </div>
-        </aside>
-
-        {/* Main Workspace */}
-        <div className="min-w-0 flex-1 space-y-5">
-          {/* Editorial Header */}
-          <header className="flex flex-wrap items-start justify-between gap-4">
-            <h1 className="text-3xl font-bold leading-[1.15] tracking-tight text-[#1F2612] sm:text-4xl">
-              <span className="inline-flex flex-wrap items-center gap-2.5">
-                <span>Road Damage</span>
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#E7ECE8] text-[#5B6E28] align-middle">
-                  <ScanLine className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <span>Detection &amp;</span>
-              </span>
-              <br />
-              <span className="mt-1 inline-flex flex-wrap items-center gap-2.5">
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#FF5A1C] text-[#1F2612] align-middle">
-                  <Activity className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <span>Surface Health</span>
-              </span>
-            </h1>
-
-            {/* Header Right: How to Use Tour Trigger + Non-blocking Model Status Badge */}
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                ref={tourTriggerRef}
-                type="button"
-                onClick={() => setIsTourOpen(true)}
-                className="bento-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-[#1F2612] hover:bg-[#E7ECE8]"
-              >
-                <HelpCircle
-                  className="h-4 w-4 text-[#FF5A1C]"
-                  aria-hidden="true"
-                />
-                <span>How to Use</span>
-              </button>
-
-              <div className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#E7ECE8] px-4 py-2 text-xs font-semibold text-[#1F2612]">
-                <span
-                  className={`h-2.5 w-2.5 rounded-full ${
-                    modelProgress
-                      ? "bg-[#FF5A1C] animate-pulse"
-                      : modelReady
-                      ? "bg-[#5B6E28]"
-                      : "bg-[#FF5A1C]"
-                  }`}
-                />
-                <span>YOLOv8n ONNX</span>
-                <span className="text-[#5F6854]">•</span>
-                <span className="text-[#1F2612] font-bold">
-                  {modelProgress?.phase === "downloading"
-                    ? `Loading ${modelProgress.percent}%`
-                    : modelProgress?.phase === "compiling"
-                    ? "Initializing WASM"
-                    : modelReady === null
-                    ? "Checking..."
-                    : modelReady
-                    ? "Ready"
-                    : "Model Missing"}
-                </span>
-              </div>
-            </div>
-          </header>
-
-          {/* 3 Primary Tab Buttons with Rising Blob Hover (Desktop) & Tactile Press (Mobile) */}
-          <div className="space-y-2.5">
-            <div
-              id="tour-mode-tabs"
-              role="tablist"
-              aria-label="Dashboard Sections"
-              className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-nowrap sm:items-center sm:gap-2.5"
-            >
-              {TAB_ITEMS.map((tab, index) => {
-                const Icon = tab.icon;
-                const isActive = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    ref={(el) => {
-                      tabRefs.current[index] = el;
-                    }}
-                    id={`tab-${tab.id}`}
-                    role="tab"
-                    aria-selected={isActive}
-                    tabIndex={isActive ? 0 : -1}
-                    type="button"
-                    onClick={() => selectTab(tab.id)}
-                    onKeyDown={(e) => handleTabKeyDown(e, index)}
-                    className="blob-tab-btn inline-flex min-h-[44px] items-center justify-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-5 py-2.5 text-[11px] sm:text-xs font-semibold whitespace-nowrap bg-white text-[#1F2612] aria-selected:bg-[#5B6E28] aria-selected:text-white"
-                  >
-                    <span className="blob-tab-blobs" aria-hidden="true">
-                      <span className="blob-tab-dot" />
-                      <span className="blob-tab-dot" />
-                      <span className="blob-tab-dot" />
-                      <span className="blob-tab-dot" />
-                    </span>
-                    <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>{tab.label}</span>
-                  </button>
-                );
-              })}
-            </div>
           </div>
 
-          {/* Asymmetric 2-Column Bento Grid (~70% / ~30%) */}
-          <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,7fr)_minmax(0,3fr)] items-start">
-            {/* LEFT COLUMN (~70%): 3 Bento KPI Cards + Main Workspace */}
-            <main className="flex flex-col gap-5 min-w-0">
-              {/* 3 Bento KPI Cards */}
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                {/* 1. Neutral Card: Detected Damages */}
-                <div className="flex flex-col justify-between rounded-3xl bg-[#E7ECE8] p-5">
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#5F6854]">
-                      Detected Damages
-                    </span>
-                    <span className="rounded-full bg-[#FF5A1C] px-2.5 py-0.5 text-[11px] font-bold text-[#1F2612]">
-                      {avgConfidence !== null
-                        ? `${avgConfidence.toFixed(0)}% avg`
-                        : "Idle"}
-                    </span>
-                  </div>
-
-                  <div className="mt-3 flex items-baseline gap-2">
-                    <span className="text-4xl font-bold tracking-tight text-[#1F2612]">
-                      {detections.length}
-                    </span>
-                    <span className="text-xs font-medium text-[#5F6854]">
-                      {detections.length === 1 ? "issue" : "issues"}
-                    </span>
-                  </div>
-
-                  <CapsuleBars
-                    filledCount={damageBarCount}
-                    fillColor="#5B6E28"
-                    emptyBorderColor="#C3CCC4"
-                  />
-                </div>
-
-                {/* 2. Highlight Card: Inference & Accuracy */}
-                <div className="flex flex-col justify-between rounded-3xl bg-[#7E8E36] p-5">
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-xs font-bold text-[#141A0B]">
-                      Inference &amp; Accuracy
-                    </span>
-                    <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#1F2612]">
-                      {activeInference ? "Live" : "mAP@50"}
-                    </span>
-                  </div>
-
-                  <div className="mt-3 flex items-baseline gap-1.5">
-                    <span className="text-4xl font-bold tracking-tight text-white">
-                      {activeInference
-                        ? `${activeInference.inferenceMs.toFixed(0)}`
-                        : PAPER_EVALUATION.overall.mAP50}
-                    </span>
-                    {activeInference && (
-                      <span className="text-sm font-bold text-[#141A0B]">
-                        ms
-                      </span>
-                    )}
-                  </div>
-
-                  <CapsuleBars
-                    filledCount={accuracyBarCount}
-                    fillColor="#FFFFFF"
-                    emptyBorderColor="rgba(20, 26, 11, 0.38)"
-                  />
-                </div>
-
-                {/* 3. Bold Card: Client-Side AI · Zero Upload */}
-                <div className="flex flex-col justify-between rounded-3xl bg-[#5B6E28] p-5 text-[#F3F6F4]">
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white">
-                        <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#1F2612]">
-                        <Sparkles
-                          className="h-3 w-3 text-[#5B6E28]"
-                          aria-hidden="true"
-                        />
-                        WASM Local
-                      </span>
-                    </div>
-                    <h2 className="mt-3 text-base font-bold leading-snug text-white">
-                      Client-Side AI · Zero Upload
-                    </h2>
-                    <p className="mt-1 text-xs leading-relaxed text-[#F3F6F4]">
-                      All inference runs privately inside your browser memory.
-                    </p>
-                  </div>
-
-                  <div className="mt-4">
-                    <button
-                      type="button"
-                      disabled={isLoadingSample || isRunning || modelReady !== true}
-                      onClick={handleTrySamplePhoto}
-                      className="bento-btn inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-xs font-semibold text-[#1F2612] hover:bg-[#F3F6F4] disabled:cursor-not-allowed disabled:opacity-65"
-                    >
-                      {isLoadingSample || isRunning ? (
-                        <>
-                          <Loader2
-                            className="h-3.5 w-3.5 animate-spin text-[#5B6E28]"
-                            aria-hidden="true"
-                          />
-                          {isLoadingSample ? "Loading Sample…" : "Scanning…"}
-                        </>
-                      ) : modelReady === null ? (
-                        <>
-                          <Loader2
-                            className="h-3.5 w-3.5 animate-spin text-[#5B6E28]"
-                            aria-hidden="true"
-                          />
-                          Preparing AI…
-                        </>
-                      ) : (
-                        <>
-                          <ImageIcon
-                            className="h-3.5 w-3.5 text-[#5B6E28]"
-                            aria-hidden="true"
-                          />
-                          Try Sample Photo
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Main Tab Panel */}
+          <div className="inspection-grid" data-mode={activeTab}>
+            <div className="inspection-workspace">
               <section
                 ref={panelRef}
                 id={`panel-${activeTab}`}
                 role="tabpanel"
                 aria-labelledby={`tab-${activeTab}`}
                 key={activeTab}
-                className="bento-fade-in scroll-mt-4"
+                className="inspection-stage min-w-0 scroll-mt-4"
               >
                 {activeTab === "metrics" ? (
                   <MetricsPanel result={activeInference} />
                 ) : (
-                  <div id="tour-workspace-stage" className="space-y-4">
+                  <div id="tour-workspace-stage" className="stage-content">
                     {/* Mobile (< 768px) Detection Settings Bar kept together with workspace (hidden when Detection Result card shows its own inline bar) */}
                     {!(activeTab === "upload" && currentImage && !isRunning && !inferenceError) && (
-                      <div className="md:hidden">
+                      <div className="stage-mobile-settings md:hidden">
                         <button
                           ref={mobileSheetTriggerRef}
                           type="button"
                           aria-expanded={isMobileSettingsOpen}
                           aria-controls="mobile-settings-sheet"
                           onClick={openMobileSheet}
-                          className="bento-btn flex min-h-[52px] w-full items-center justify-between gap-2.5 rounded-2xl bg-white px-3.5 py-2 text-left shadow-xs"
+                          className="ui-button flex min-h-[52px] w-full items-center justify-between gap-2 rounded-xl bg-white px-4 py-2 text-left"
                         >
-                          <span className="flex min-w-0 items-center gap-2.5">
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#5B6E28] text-white">
+                          <span className="flex min-w-0 items-center gap-2">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-navy text-white">
                               <SlidersHorizontal
                                 className="h-4 w-4"
                                 aria-hidden="true"
                               />
                             </span>
                             <span className="min-w-0">
-                              <span className="block text-xs font-bold text-[#1F2612]">
+                              <span className="block text-xs font-semibold text-ink">
                                 Detection Settings
                               </span>
-                              <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                                <span className="rounded-full bg-[#E7ECE8] px-2 py-0.5 font-mono text-[10px] font-bold text-[#1F2612]">
+                              <span className="mt-0.5 flex flex-wrap items-center gap-2">
+                                <span className="rounded-lg bg-surface px-2 py-0.5 font-mono text-xs font-semibold text-ink">
                                   Conf {confThreshold.toFixed(2)}
                                 </span>
-                                <span className="rounded-full bg-[#E7ECE8] px-2 py-0.5 font-mono text-[10px] font-bold text-[#1F2612]">
+                                <span className="rounded-lg bg-surface px-2 py-0.5 font-mono text-xs font-semibold text-ink">
                                   IoU {iouThreshold.toFixed(2)}
                                 </span>
-                                <span className="rounded-full bg-[#FF5A1C]/20 px-2 py-0.5 font-mono text-[10px] font-bold text-[#1F2612]">
+                                <span className="rounded-lg bg-blue/20 px-2 py-0.5 font-mono text-xs font-semibold text-ink">
                                   ROI {roadRoiFilter ? `${roiTopPercent}%` : "OFF"}
                                 </span>
                               </span>
                             </span>
                           </span>
-                          <span className="shrink-0 rounded-full bg-[#FF5A1C] px-3.5 py-1.5 text-xs font-bold text-[#1F2612]">
+                          <span className="shrink-0 rounded-lg bg-navy px-3 py-2 text-xs font-semibold text-white">
                             Tune
                           </span>
                         </button>
@@ -1014,27 +817,27 @@ export default function Home() {
                     )}
                     {/* Model missing guidance banner */}
                     {modelReady === false && (
-                      <div className="rounded-3xl bg-[#E7ECE8] p-5 space-y-3">
+                      <div className="rounded-xl border border-warning/25 bg-warning-surface p-4 space-y-3">
                         <div className="flex items-start gap-3">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FF5A1C]/15 text-[#FF5A1C]">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-warning/10 text-warning">
                             <AlertTriangle
                               className="h-4 w-4"
                               aria-hidden="true"
                             />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <h2 className="text-sm font-bold text-[#1F2612]">
+                            <h2 className="text-sm font-semibold text-ink">
                               Fine-Tuned ONNX Model Not Found
                             </h2>
-                            <p className="mt-1 text-xs leading-relaxed text-[#5F6854]">
+                            <p className="mt-1 text-xs leading-relaxed text-muted">
                               Place your exported fine-tuned YOLOv8n model at{" "}
-                              <code className="rounded bg-white px-1.5 py-0.5 font-mono font-semibold text-[#1F2612]">
+                              <code className="rounded bg-white px-1.5 py-0.5 font-mono font-semibold text-ink">
                                 public{MODEL_PATH}
                               </code>{" "}
                               to enable live road damage detection.
                             </p>
-                            <div className="mt-3 overflow-x-auto rounded-2xl bg-[#1F2612] p-3.5 font-mono text-[11px] leading-relaxed text-[#F3F6F4]">
-                              <p className="text-[#C3CCC4]">
+                            <div className="mt-3 overflow-x-auto rounded-xl bg-ink p-4 font-mono text-xs leading-relaxed text-background">
+                              <p className="text-slate-300">
                                 # Run in Google Colab to export best.pt to ONNX:
                               </p>
                               <p>from ultralytics import YOLO</p>
@@ -1067,19 +870,19 @@ export default function Home() {
                           progress={modelProgress}
                         />
                       ) : inferenceError ? (
-                        <div className="rounded-3xl bg-[#E7ECE8] p-6 space-y-4">
+                        <div className="rounded-xl border border-danger/25 bg-danger-surface p-4 space-y-4">
                           <div className="flex items-start gap-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FF5A1C]/15 text-[#FF5A1C]">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-danger/10 text-danger">
                               <AlertTriangle
                                 className="h-5 w-5"
                                 aria-hidden="true"
                               />
                             </div>
                             <div>
-                              <h2 className="text-sm font-bold text-[#1F2612]">
+                              <h2 className="text-sm font-semibold text-ink">
                                 Inference Unavailable
                               </h2>
-                              <p className="mt-1 text-xs leading-relaxed text-[#5F6854]">
+                              <p className="mt-1 text-xs leading-relaxed text-muted">
                                 {inferenceError}
                               </p>
                             </div>
@@ -1087,7 +890,7 @@ export default function Home() {
                           <button
                             type="button"
                             onClick={handleReset}
-                            className="bento-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#5B6E28] px-5 py-2 text-xs font-semibold text-white hover:opacity-95"
+                            className="ui-button inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-navy px-5 py-2 text-xs font-semibold text-white hover:bg-blue"
                           >
                             Try Another Photo
                           </button>
@@ -1123,109 +926,156 @@ export default function Home() {
                   </div>
                 )}
               </section>
-            </main>
+              {activeTab === "upload" && <div className="stage-actions">{sampleAction}</div>}
+            </div>
 
-            {/* RIGHT COLUMN (~30%) */}
-            <aside
-              aria-label="Detection Controls & Damage Classes"
-              className="space-y-4 min-w-0"
-            >
-              {/* Desktop (>= 768px) Inline Detection Settings */}
-              <div className="hidden md:block space-y-4">
-                <div className="flex items-center justify-between gap-2 px-1">
+            {activeTab !== "metrics" && (
+              <section className="panel model-panel" aria-labelledby="model-info-title">
+                <h2 id="model-info-title" className="panel-heading">
+                  <Box className="ui-icon" aria-hidden="true" />
+                  Model Information
+                </h2>
+                <dl className="model-facts">
                   <div>
-                    <h2 className="text-sm font-bold text-[#1F2612]">
-                      Detection Settings
-                    </h2>
-                    <p className="text-[11px] text-[#5F6854]">
-                      Adjust sensitivity &amp; box filtering live
-                    </p>
+                    <dt>Model</dt>
+                    <dd>{PAPER_EVALUATION.architecture}</dd>
                   </div>
-                  <button
-                    type="button"
-                    disabled={!isCustomSettings}
-                    onClick={handleResetSettings}
-                    className="bento-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#1F2612] hover:bg-[#E7ECE8] disabled:cursor-default disabled:opacity-50"
-                  >
-                    <RotateCcw
-                      className="h-3.5 w-3.5 text-[#FF5A1C]"
-                      aria-hidden="true"
-                    />
-                    Reset Defaults
-                  </button>
+                  <div>
+                    <dt>Input size</dt>
+                    <dd>{PAPER_EVALUATION.inputSize}</dd>
+                  </div>
+                  <div>
+                    <dt>Classes</dt>
+                    <dd>{RDD_CLASSES.length} ({RDD_CLASSES.map((cls) => cls.code).join(", ")})</dd>
+                  </div>
+                  <div>
+                    <dt>Dataset</dt>
+                    <dd>{PAPER_EVALUATION.dataset}</dd>
+                  </div>
+                </dl>
+                <div className="model-health" data-tone={statusTone}>
+                  <span className="status-dot" data-tone={statusTone} aria-hidden="true" />
+                  {modelStatus === "Ready" ? "Model Ready" : modelStatus}
                 </div>
+              </section>
+            )}
 
-                <DetectionSettingsControls
-                  idPrefix="desktop-"
-                  confThreshold={confThreshold}
-                  setConfThreshold={setConfThreshold}
-                  iouThreshold={iouThreshold}
-                  setIouThreshold={setIouThreshold}
-                  roadRoiFilter={roadRoiFilter}
-                  setRoadRoiFilter={setRoadRoiFilter}
-                  roiTopPercent={roiTopPercent}
-                  setRoiTopPercent={setRoiTopPercent}
-                  agnosticNms={agnosticNms}
-                  setAgnosticNms={setAgnosticNms}
-                />
+            <aside aria-label="Detection Controls" className="panel settings-panel hidden md:block">
+              <div className="settings-heading">
+                <h2 className="panel-heading">
+                  <SlidersHorizontal className="ui-icon" aria-hidden="true" />
+                  Detection Settings
+                </h2>
+                <p>Adjust sensitivity &amp; box filtering live</p>
               </div>
-
-              {/* 4 Vertical Damage Class Summary Cards */}
-              <div
-                key={activeInference ? `det-${detections.length}` : "idle"}
-                className="bento-result-reveal space-y-3"
+              <DetectionSettingsControls
+                idPrefix="desktop-"
+                confThreshold={confThreshold}
+                setConfThreshold={setConfThreshold}
+                iouThreshold={iouThreshold}
+                setIouThreshold={setIouThreshold}
+                roadRoiFilter={roadRoiFilter}
+                setRoadRoiFilter={setRoadRoiFilter}
+                roiTopPercent={roiTopPercent}
+                setRoiTopPercent={setRoiTopPercent}
+                agnosticNms={agnosticNms}
+                setAgnosticNms={setAgnosticNms}
+              />
+              <button
+                type="button"
+                disabled={!isCustomSettings}
+                onClick={handleResetSettings}
+                className="control control-secondary settings-reset"
               >
-                {RDD_CLASSES.map((cls) => {
-                  const count = detections.filter(
-                    (d) => d.code === cls.code
-                  ).length;
-                  return (
-                    <div
-                      key={cls.code}
-                      className="rounded-3xl bg-[#E7ECE8] p-4 transition-colors duration-200 hover:bg-[#DFE6E1]"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span
-                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white"
-                            aria-hidden="true"
-                          >
-                            <span
-                              className="h-3 w-3 rounded-full"
-                              style={{ backgroundColor: cls.color }}
-                            />
-                          </span>
-                          <div className="min-w-0">
-                            <p className="font-mono text-[11px] font-bold text-[#5F6854]">
-                              {cls.code}
-                            </p>
-                            <h3 className="text-sm font-bold text-[#1F2612] truncate">
-                              {cls.name}
-                            </h3>
-                          </div>
-                        </div>
-
-                        <span
-                          className={`shrink-0 rounded-full px-3 py-1 font-mono text-xs font-bold transition-colors duration-200 ${
-                            count > 0
-                              ? "bg-[#FF5A1C] text-[#1F2612]"
-                              : "bg-white text-[#1F2612]"
-                          }`}
-                        >
-                          {count}
-                        </span>
-                      </div>
-
-                      <p className="mt-2.5 text-xs leading-relaxed text-[#5F6854]">
-                        {cls.description}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
+                <RotateCcw className="ui-icon" aria-hidden="true" />
+                Reset Defaults
+              </button>
             </aside>
           </div>
-        </div>
+
+          <section className="metric-grid" aria-label="Detection overview">
+            <div className="panel metric-card metric-featured">
+              <h2 className="panel-heading"><ScanLine className="ui-icon" aria-hidden="true" />Detected Damages</h2>
+              <div className="metric-number">
+                {detections.length}
+                <span>{detections.length === 1 ? "issue" : "issues"}</span>
+              </div>
+              <p>{avgConfidence !== null ? `${avgConfidence.toFixed(0)}% avg confidence` : "Idle"}</p>
+            </div>
+            <div className="panel metric-card">
+              <h2 className="panel-heading"><Timer className="ui-icon" aria-hidden="true" />Inference Time</h2>
+              <div className="metric-number">
+                {activeInference ? activeInference.inferenceMs.toFixed(0) : "—"}
+                <span>ms</span>
+              </div>
+              <p>{activeInference ? "Live result" : "Awaiting detection"}</p>
+            </div>
+            <div className="panel metric-card">
+              <h2 className="panel-heading"><BarChart3 className="ui-icon" aria-hidden="true" />mAP@50 (Model)</h2>
+              <div className="metric-number">{PAPER_EVALUATION.overall.mAP50}</div>
+              <p>RDD2022 validation</p>
+            </div>
+            <div className="panel metric-card">
+              <h2 className="panel-heading"><Laptop className="ui-icon" aria-hidden="true" />Platform</h2>
+              <div className="platform-value">Client-Side AI · Zero Upload</div>
+              <p>WASM Local · All inference runs privately inside your browser memory.</p>
+              {activeTab !== "upload" && <div className="metric-action">{sampleAction}</div>}
+            </div>
+          </section>
+
+          <section aria-labelledby="damage-classes-title">
+            <h2 id="damage-classes-title" className="damage-heading">Damage Classes</h2>
+            <div className="damage-grid">
+              {RDD_CLASSES.map((cls) => {
+                const count = detections.filter(
+                  (d) => d.code === cls.code
+                ).length;
+                return (
+                  <div
+                    key={cls.code}
+                    className="panel damage-card"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="flex shrink-0 items-center"
+                          aria-hidden="true"
+                        >
+                          <span
+                            className="h-3 w-3 rounded-full"
+                            style={{ backgroundColor: cls.color }}
+                          />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="font-mono text-xs font-semibold text-muted">
+                            {cls.code}
+                          </p>
+                          <h3 className="text-sm font-semibold text-ink">
+                            {cls.name}
+                          </h3>
+                        </div>
+                      </div>
+
+                      <span
+                        className={`shrink-0 rounded-lg px-3 py-1 font-mono text-xs font-semibold transition-colors duration-200 ${
+                          count > 0
+                            ? "bg-navy text-white"
+                            : "bg-white text-ink"
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    </div>
+
+                    <p className="mt-2.5 text-xs leading-relaxed text-muted">
+                      {cls.description}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </main>
       </div>
 
       {/* Mobile (< 768px) Half-Height (~48vh) Slide-Up Bottom Sheet so photo stays visible live while tuning */}
@@ -1245,43 +1095,43 @@ export default function Home() {
         <div
           aria-hidden="true"
           onClick={closeMobileSheet}
-          className="absolute inset-0 bg-[#1F2612]/12"
+          className="absolute inset-0 bg-navy/20"
         />
 
         {/* Half-Height Slide-Up Sheet Panel (~48dvh) */}
         <div
-          className={`absolute inset-x-0 bottom-0 max-h-[48dvh] overflow-y-auto rounded-t-[28px] border-t-2 border-[#5B6E28]/25 bg-[#F3F6F4] px-4 pt-3 pb-5 shadow-[0_-12px_36px_rgba(31,38,18,0.22)] transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+          className={`absolute inset-x-0 bottom-0 max-h-[48dvh] overflow-y-auto rounded-t-xl border border-line bg-white px-4 pt-3 pb-5 shadow-lg transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
             isMobileSettingsOpen ? "translate-y-0" : "translate-y-full"
           }`}
         >
           {/* Drag handle indicator */}
           <div
             aria-hidden="true"
-            className="mx-auto mb-2.5 h-1.5 w-12 rounded-full bg-[#C3CCC4]"
+            className="mx-auto mb-2.5 h-1.5 w-12 rounded-lg bg-line"
           />
 
           <div className="mb-3 flex items-center justify-between gap-2">
             <div>
               <h2
                 id="mobile-settings-title"
-                className="text-sm font-bold text-[#1F2612]"
+                className="text-sm font-semibold text-ink"
               >
                 Detection Settings
               </h2>
-              <p className="text-[11px] text-[#5F6854]">
+              <p className="text-xs text-muted">
                 Slide to tune live while viewing the photo above
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
                 disabled={!isCustomSettings}
                 onClick={handleResetSettings}
-                className="bento-btn inline-flex min-h-[44px] items-center gap-1 rounded-full bg-[#E7ECE8] px-3.5 py-2 text-xs font-semibold text-[#1F2612] disabled:cursor-default disabled:opacity-50"
+                className="ui-button inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-surface px-4 py-2 text-xs font-semibold text-ink disabled:cursor-default disabled:opacity-50"
               >
                 <RotateCcw
-                  className="h-3.5 w-3.5 text-[#FF5A1C]"
+                  className="h-3.5 w-3.5 text-navy"
                   aria-hidden="true"
                 />
                 Reset
@@ -1291,7 +1141,7 @@ export default function Home() {
                 type="button"
                 aria-label="Close detection settings"
                 onClick={closeMobileSheet}
-                className="bento-btn inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#1F2612]"
+                className="ui-button inline-flex h-11 w-11 items-center justify-center rounded-lg bg-white text-ink"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -1315,7 +1165,7 @@ export default function Home() {
           <button
             type="button"
             onClick={closeMobileSheet}
-            className="bento-btn mt-4 inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-[#5B6E28] px-5 py-3 text-xs font-bold text-white"
+            className="ui-button mt-4 inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-navy px-5 py-3 text-xs font-semibold text-white"
           >
             Done
           </button>

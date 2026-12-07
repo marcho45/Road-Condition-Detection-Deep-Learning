@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#F3F6F4",
+  themeColor: "#0B1F3B",
   colorScheme: "light",
 };
 
@@ -19,7 +19,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="h-full antialiased">
-      <body className="min-h-full bg-[#F3F6F4] text-[#1F2612] font-sans selection:bg-[#FF5A1C]/20 selection:text-[#1F2612]">
+      <body className="min-h-full bg-background text-ink font-sans selection:bg-accent/25 selection:text-navy">
         {children}
       </body>
     </html>
