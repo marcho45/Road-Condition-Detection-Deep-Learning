@@ -21,7 +21,7 @@ export const ROAD_TOUR_STEPS: readonly TourStepConfig[] = [
     title: "Upload Photo or Scan Live",
     description:
       'Choose "Upload Photo" to analyze a road picture from your device (up to 5 MB), or switch to "Live Camera" to scan pavement in real time (~2.5 FPS) directly in your browser.',
-    desktopSelectors: ["#tour-mode-tabs"],
+    desktopSelectors: ["#sidebar-navigation", "#tour-mode-tabs"],
     mobileSelectors: ["#tour-mode-tabs"],
     requiresMobileSheet: false,
   },
@@ -66,7 +66,7 @@ export const ROAD_TOUR_STEPS: readonly TourStepConfig[] = [
     title: "Model Evaluation Metrics",
     description:
       'Open "Evaluation" anytime to inspect the YOLOv8n (RDD2022) benchmark scores, including Test mAP@50, Optimal F1-Score, Precision, Recall, and per-class validation breakdowns.',
-    desktopSelectors: ["#tab-metrics"],
+    desktopSelectors: ["#sidebar-metrics", "#tab-metrics"],
     mobileSelectors: ["#tab-metrics"],
     requiresMobileSheet: false,
   },
@@ -170,7 +170,9 @@ export function GuidedTour({
     const delayMs = isMobile ? 240 : 60;
     const timer = window.setTimeout(() => {
       const selectors = isMobile ? step.mobileSelectors : step.desktopSelectors;
-      const primaryEl = document.querySelector<HTMLElement>(selectors[0]);
+      const primaryEl = selectors
+        .map((selector) => document.querySelector<HTMLElement>(selector))
+        .find((element) => element?.getClientRects().length);
       if (primaryEl) {
         const reduceMotion = window.matchMedia(
           "(prefers-reduced-motion: reduce)"
@@ -291,14 +293,14 @@ export function GuidedTour({
             left: `${spotlight.left}px`,
             width: `${spotlight.width}px`,
             height: `${spotlight.height}px`,
-            boxShadow: "0 0 0 9999px rgba(31, 38, 18, 0.62)",
+            boxShadow: "0 0 0 9999px rgba(11, 31, 59, 0.65)",
           }}
-          className="pointer-events-none fixed rounded-3xl ring-3 ring-[#FF5A1C] transition-[top,left,width,height] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+          className="pointer-events-none fixed rounded-xl ring-2 ring-accent"
         />
       ) : (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 bg-[#1F2612]/62"
+          className="pointer-events-none fixed inset-0 bg-navy/65"
         />
       )}
 
@@ -309,12 +311,13 @@ export function GuidedTour({
           top: `${cardTop}px`,
           left: `${cardLeft}px`,
           width: `${cardWidth}px`,
+          maxHeight: `${viewport.h - cardTop - 12}px`,
         }}
-        className="bento-result-reveal fixed z-10 rounded-3xl bg-[#F3F6F4] p-5 text-[#1F2612] shadow-2xl ring-1 ring-[#5B6E28]/20 transition-[top,left] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+        className="fixed z-10 overflow-y-auto rounded-xl bg-white p-4 text-ink shadow-lg ring-1 ring-line"
       >
         {/* Top bar: Step badge + Skip/Close */}
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#5B6E28] px-3 py-1 text-[11px] font-bold text-white">
+          <span className="inline-flex items-center gap-2 rounded-lg bg-navy px-3 py-1 text-xs font-semibold text-white">
             <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
             Step {stepIndex + 1} of {ROAD_TOUR_STEPS.length}
           </span>
@@ -323,7 +326,7 @@ export function GuidedTour({
             type="button"
             onClick={handleClose}
             aria-label="Close guided tour"
-            className="bento-btn inline-flex min-h-[44px] min-w-[44px] -mr-2 -my-2 items-center justify-center gap-1 rounded-full px-3 text-xs font-semibold text-[#5F6854] hover:bg-[#E7ECE8] hover:text-[#1F2612]"
+            className="ui-button inline-flex min-h-[44px] min-w-[44px] -mr-2 -my-2 items-center justify-center gap-1 rounded-lg px-3 text-xs font-semibold text-muted hover:bg-surface hover:text-ink"
           >
             <span>Skip</span>
             <X className="h-4 w-4" aria-hidden="true" />
@@ -333,29 +336,29 @@ export function GuidedTour({
         {/* Step Content */}
         <h2
           id="guided-tour-title"
-          className="mt-3 text-base font-bold tracking-tight text-[#1F2612]"
+          className="mt-3 text-base font-semibold tracking-tight text-ink"
         >
           {currentStep.title}
         </h2>
         <p
           id="guided-tour-desc"
-          className="mt-1.5 text-xs leading-relaxed text-[#5F6854]"
+          className="mt-2 text-xs leading-relaxed text-muted"
         >
           {currentStep.description}
         </p>
 
         {/* Bottom bar: Progress dots + Back / Next buttons */}
         <div className="mt-4 flex items-center justify-between gap-2 pt-1">
-          <div className="flex items-center gap-1.5" aria-hidden="true">
+          <div className="flex items-center gap-2" aria-hidden="true">
             {ROAD_TOUR_STEPS.map((s, idx) => (
               <span
                 key={s.id}
-                className={`h-2 rounded-full transition-all duration-200 ${
+                className={`h-2 rounded-full transition-colors duration-200 ${
                   idx === stepIndex
-                    ? "w-5 bg-[#FF5A1C]"
+                    ? "w-5 bg-navy"
                     : idx < stepIndex
-                    ? "w-2 bg-[#5B6E28]"
-                    : "w-2 bg-[#C3CCC4]"
+                    ? "w-2 bg-blue/60"
+                    : "w-2 bg-line"
                 }`}
               />
             ))}
@@ -366,7 +369,7 @@ export function GuidedTour({
               <button
                 type="button"
                 onClick={() => setStepIndex((i) => i - 1)}
-                className="bento-btn inline-flex min-h-[44px] items-center gap-1 rounded-full bg-[#E7ECE8] px-4 py-2 text-xs font-semibold text-[#1F2612] hover:bg-[#DCE3DE]"
+                className="ui-button inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-surface px-4 py-2 text-xs font-semibold text-ink hover:bg-line"
               >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 Back
@@ -383,7 +386,7 @@ export function GuidedTour({
                   setStepIndex((i) => i + 1);
                 }
               }}
-              className="bento-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#FF5A1C] px-5 py-2 text-xs font-bold text-[#1F2612] hover:opacity-95"
+              className="ui-button inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-navy px-5 py-2 text-xs font-semibold text-white hover:bg-blue"
             >
               {isLastStep ? (
                 <>

@@ -22,21 +22,21 @@ export function ScanningPreview({ previewUrl, progress }: ScanningPreviewProps) 
   }
 
   return (
-    <div className="bento-fade-in overflow-hidden rounded-3xl bg-[#E7ECE8] p-4 sm:p-5 space-y-4">
+    <div className="panel overflow-hidden p-4 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#5B6E28] text-white">
+        <div className="flex items-center gap-2">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-navy text-white">
             <ScanLine className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
-            <h2 className="text-sm font-bold text-[#1F2612]">{statusLabel}</h2>
-            <p className="text-[11px] text-[#5F6854]">
+            <h2 className="text-sm font-semibold text-ink">{statusLabel}</h2>
+            <p className="text-xs text-muted">
               100% client-side execution • Subsequent scans run instantaneously
             </p>
           </div>
         </div>
 
-        <span className="rounded-full bg-white px-3 py-1 font-mono text-xs font-bold text-[#1F2612]">
+        <span className="rounded-lg bg-white px-3 py-1 font-mono text-xs font-semibold text-ink">
           {phase === "downloading" ? `${pct}%` : "Active"}
         </span>
       </div>
@@ -48,16 +48,16 @@ export function ScanningPreview({ previewUrl, progress }: ScanningPreviewProps) 
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={pct}
-        className="h-2 w-full overflow-hidden rounded-full bg-white"
+        className="h-2 w-full overflow-hidden rounded-lg bg-surface"
       >
         <div
-          className="h-full rounded-full bg-[#FF5A1C] transition-[width] duration-200 ease-out"
-          style={{ width: `${Math.max(12, pct)}%` }}
+          className="h-full rounded-lg bg-blue origin-left transition-transform duration-200"
+          style={{ transform: `scaleX(${Math.max(12, pct) / 100})` }}
         />
       </div>
 
       {/* Photo preview with thin moving scanline overlay */}
-      <div className="relative flex items-center justify-center overflow-hidden rounded-2xl bg-[#1F2612] p-2">
+      <div className="relative flex items-center justify-center overflow-hidden rounded-xl bg-ink p-2">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={previewUrl}
@@ -65,10 +65,9 @@ export function ScanningPreview({ previewUrl, progress }: ScanningPreviewProps) 
           className="max-h-[500px] w-auto max-w-full rounded-xl object-contain opacity-85"
         />
 
-        <div className="bento-scanline-track" aria-hidden="true">
-          <div className="bento-scanline-bar">
-            <div className="bento-scanline-beam" />
-            <div className="h-14 w-full bg-gradient-to-b from-[#FF5A1C]/18 to-transparent" />
+        <div className="scanline-track" aria-hidden="true">
+          <div className="scanline-bar">
+            <div className="scanline-beam" />
           </div>
         </div>
       </div>
